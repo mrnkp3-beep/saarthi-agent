@@ -36,6 +36,7 @@ type PlannerValue = {
   openTrip: (trip: SavedTrip) => void;
   save: () => void;
   stopSpeaking: () => void;
+  interrupt: () => void;
 };
 const PlannerContext = createContext<PlannerValue | null>(null);
 export function usePlanner() {
@@ -59,11 +60,13 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
   const generation = useRef(0);
   const abort = useRef<AbortController | null>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
+  const speechAllowed = useRef(false);
+  const saveQueue = useRef(Promise.resolve(true));
+  const saveVersion = useRef(0);
   const queryClient = useQueryClient();
   const saver = useMutation({
     mutationFn: useServerFn(saveTrip),
     onSuccess: async () => {
-      setSaved(true);
       await queryClient.invalidateQueries({ queryKey: ["trips"] });
     },
     onError: (error) => toast(error.message),
@@ -81,6 +84,13 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
         setUser(session?.user ?? null);
         if (event === "SIGNED_OUT") {
           abort.current?.abort();
+          generation.current += 1;
+          saveVersion.current += 1;
+          speechAllowed.current = false;
+          audio.current?.pause();
+          window.speechSynthesis?.cancel();
+          setPending(false);
+          setStreaming("");
           setItinerary(emptyItinerary());
           setChat([]);
           setTripId("");
@@ -101,13 +111,15 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
     };
   }, [queryClient]);
   const stopSpeaking = () => {
+    speechAllowed.current = false;
     audio.current?.pause();
     audio.current = null;
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
   };
   const speak = (text: string, encoded: string | null) => {
+    if (!speechAllowed.current) return;
     const fallback = () => {
-      if ("speechSynthesis" in window) {
+      if (speechAllowed.current && "speechSynthesis" in window) {
         const utterance = new SpeechSynthesisUtterance(text);
         utterance.lang = "en-IN";
         window.speechSynthesis.speak(utterance);
@@ -121,12 +133,31 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
     audio.current.play().catch(fallback);
   };
   const persist = (next: Itinerary, messages: Chat[], id: string) => {
-    if (user && next.days.length)
-      saver.mutate({ data: { id, itinerary: next, chat: messages.slice(-100) } });
+    if (!user || !next.days.length) return;
+    saveVersion.current += 1;
+    const version = saveVersion.current;
+    saveQueue.current = saveQueue.current.then(async () => {
+      if (version !== saveVersion.current) return false;
+      try {
+        await saver.mutateAsync({ data: { id, itinerary: next, chat: messages.slice(-100) } });
+        if (version === saveVersion.current) setSaved(true);
+        return true;
+      } catch {
+        return false;
+      }
+    });
+  };
+  const interrupt = () => {
+    stopSpeaking();
+    abort.current?.abort();
+    generation.current += 1;
+    setPending(false);
+    setStreaming("");
   };
   const change = (patch: Operation[], description: string) => {
     try {
       const next = applyPatch(itinerary, patch);
+      interrupt();
       setBefore(itinerary);
       setItinerary(next);
       setSummary(description);
@@ -151,6 +182,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
     const text = raw.trim();
     if (!text) return;
     stopSpeaking();
+    speechAllowed.current = voice;
     abort.current?.abort();
     generation.current += 1;
     const turn = generation.current;
@@ -186,6 +218,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
         spoken = `${result.reply} ${result.questions.join(" ")}`;
         setChat(messages);
         setStreaming("");
+        setPending(false);
         if (result.patch.length) {
           setBefore(itinerary);
           setItinerary(next);
@@ -230,6 +263,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
     stopSpeaking();
     abort.current?.abort();
     generation.current += 1;
+    saveVersion.current += 1;
     setTripId(trip?.id ?? crypto.randomUUID());
     setItinerary(trip?.itinerary ?? emptyItinerary());
     setChat(trip?.chat ?? []);
@@ -243,6 +277,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
   };
   const undo = () => {
     if (!before) return;
+    interrupt();
     setItinerary(before);
     setBefore(null);
     setSummary("Last change undone.");
@@ -271,6 +306,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
         newTrip: () => reset(),
         openTrip: reset,
         stopSpeaking,
+        interrupt,
         save: () => {
           if (!user) {
             toast("Sign in with your email to save this trip.");

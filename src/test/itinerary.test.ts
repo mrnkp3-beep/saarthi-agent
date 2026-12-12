@@ -40,9 +40,12 @@ const base: Itinerary = {
 };
 describe("Itinerary patches", () => {
   it("moves a beach day to Friday without rebuilding its stops", () => {
-    const result = applyPatch(base, [{ op: "move_day", dayId: "beaches", position: 1 }]);
-    expect(result.days[1]).toEqual(base.days[1]);
-    expect(result.endDate).toBe("2026-12-18");
+    const fridayTrip = { ...base, startDate: "2026-12-18" };
+    const result = applyPatch(fridayTrip, [{ op: "move_day", dayId: "beaches", position: 0 }]);
+    expect(result.days[0]?.id).toBe("beaches");
+    expect(result.days[0]?.items).toEqual(base.days[1]?.items);
+    expect(result.days[1]?.id).toBe("forts");
+    expect(result.endDate).toBe("2026-12-19");
   });
   it("inserts one coffee stop and leaves every other day unchanged", () => {
     const result = applyPatch(base, [
@@ -106,5 +109,36 @@ describe("Itinerary patches", () => {
       ]),
     ).toThrow();
     expect(base.travellers).toBe(2);
+  });
+  it("edits one stop and preserves the other day", () => {
+    const result = applyPatch(base, [
+      { op: "edit_item", itemId: "fort", changes: { time: "10:00", note: "A later start" } },
+    ]);
+    expect(result.days[0]?.items[0]?.time).toBe("10:00");
+    expect(result.days[1]).toEqual(base.days[1]);
+  });
+  it("removes only the named stop", () => {
+    const result = applyPatch(base, [{ op: "remove_item", itemId: "fort" }]);
+    expect(result.days[0]?.items).toHaveLength(0);
+    expect(result.days[1]).toEqual(base.days[1]);
+  });
+  it("adds a day in position and recalculates indexes and end date", () => {
+    const result = applyPatch(base, [
+      {
+        op: "add_day",
+        position: 1,
+        day: { id: "coffee-day", index: 3, theme: "Slow day", items: [] },
+      },
+    ]);
+    expect(result.days.map((day) => day.id)).toEqual(["forts", "coffee-day", "beaches"]);
+    expect(result.days.map((day) => day.index)).toEqual([1, 2, 3]);
+    expect(result.endDate).toBe("2026-12-19");
+  });
+  it("can undo by restoring the untouched original snapshot", () => {
+    const before = structuredClone(base);
+    const next = applyPatch(base, [{ op: "set_travellers", travellers: 4 }]);
+    expect(next.travellers).toBe(4);
+    expect(before).toEqual(base);
+    expect(before.travellers).toBe(2);
   });
 });

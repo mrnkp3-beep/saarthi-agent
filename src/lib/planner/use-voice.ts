@@ -15,6 +15,7 @@ interface Recognition {
   interimResults: boolean;
   onresult: ((event: RecognitionEvent) => void) | null;
   onerror: ((event: { error: string }) => void) | null;
+  addEventListener: (name: "error", listener: (event: { error: string }) => void) => void;
   onend: (() => void) | null;
   start: () => void;
   stop: () => void;
@@ -27,7 +28,11 @@ declare global {
   }
 }
 export function useVoice() {
-  const { send, stopSpeaking } = usePlanner();
+  const { send, interrupt } = usePlanner();
+  const sendLatest = useRef(send);
+  useEffect(() => {
+    sendLatest.current = send;
+  }, [send]);
   const [listening, setListening] = useState(false);
   const [words, setWords] = useState("");
   const active = useRef<Recognition | null>(null);
@@ -45,7 +50,7 @@ export function useVoice() {
   );
   const start = () => {
     if (held.current) return;
-    stopSpeaking();
+    interrupt();
     const Constructor = window.SpeechRecognition ?? window.webkitSpeechRecognition;
     if (!Constructor) {
       toast(
@@ -69,7 +74,7 @@ export function useVoice() {
       transcript.current = text.trim();
       setWords(text.trim());
     };
-    recognition.onerror = (event) => {
+    recognition.addEventListener("error", (event) => {
       failed.current = true;
       held.current = false;
       setListening(false);
@@ -78,12 +83,13 @@ export function useVoice() {
           ? "Allow microphone access to speak to Safar."
           : "I couldn't hear that. Hold to speak again or type instead.",
       );
-    };
+    });
     recognition.onend = () => {
       held.current = false;
       setListening(false);
       active.current = null;
-      if (!failed.current && transcript.current.trim()) send(transcript.current, true);
+      if (!failed.current && transcript.current.trim())
+        sendLatest.current(transcript.current, true);
       else if (!failed.current) toast("I didn't catch any words. Hold the button while speaking.");
       setWords("");
     };
