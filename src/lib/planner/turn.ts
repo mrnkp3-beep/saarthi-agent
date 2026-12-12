@@ -10,27 +10,19 @@ export async function requestTurn(
   onReply: (text: string) => void,
   onResult: (result: TurnResult) => void,
   onAudio: (audio: string | null) => void,
-  recording?: Blob,
-  onTranscript?: (text: string) => void,
 ) {
-  const payload = JSON.stringify({
-    itinerary,
-    text,
-    audioRequested,
-    history: history
-      .filter((chat) => chat.role !== "notice")
-      .slice(-10)
-      .map((chat) => ({ role: chat.role, content: chat.text.slice(0, 4000) })),
-  });
-  const form = new FormData();
-  if (recording) {
-    form.append("payload", payload);
-    form.append("audio", recording, recording.type.includes("mp4") ? "speech.mp4" : "speech.webm");
-  }
   const response = await fetch("/api/turn", {
     method: "POST",
-    ...(recording ? {} : { headers: { "Content-Type": "application/json" } }),
-    body: recording ? form : payload,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      itinerary,
+      text,
+      audioRequested,
+      history: history
+        .filter((chat) => chat.role !== "notice")
+        .slice(-10)
+        .map((chat) => ({ role: chat.role, content: chat.text.slice(0, 4000) })),
+    }),
     signal,
   });
   if (!response.ok) {
@@ -54,7 +46,6 @@ export async function requestTurn(
       const data = /^data: (.+)$/m.exec(frame)?.[1];
       if (!data) continue;
       const value: unknown = JSON.parse(data);
-      if (event === "transcript") onTranscript?.(z.object({ text: z.string() }).parse(value).text);
       if (event === "reply") {
         const parsed = z.object({ text: z.string() }).parse(value);
         onReply(parsed.text);

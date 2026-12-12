@@ -1,5 +1,4 @@
 # Roadmap
-- [x] Switch hold-to-speak to Sarvam STT and verify Hindi transcription transport (mocked provider; real microphone check remains below)
 - [x] Trip storage (one row per trip) and email magic link sign-in
 - [x] Itinerary object and patch operations, with tests
 - [x] POST /api/turn: Sarvam model, patches, streaming and spoken audio

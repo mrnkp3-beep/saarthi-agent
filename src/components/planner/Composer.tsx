@@ -31,6 +31,14 @@ export function Composer() {
     <>
       <div className="fixed inset-x-0 bottom-0 z-30 bg-linear-to-t from-background via-background to-background/0 pt-7">
         <div className="mx-auto max-w-2xl px-4 pb-4 safe-bottom">
+          {voice.words && (
+            <p
+              className="mb-2 rounded-xl bg-bubble p-3 text-sm text-bubble-foreground"
+              aria-live="polite"
+            >
+              {voice.words}
+            </p>
+          )}
           <div className="no-scrollbar flex gap-2 overflow-x-auto pb-3">
             <button type="button" className={chip} onClick={() => setHistory(true)}>
               <History className="size-3.5" />
@@ -134,11 +142,7 @@ export function Composer() {
                 ) : (
                   <Mic className="size-5 text-primary" />
                 )}
-                {voice.starting
-                  ? "Opening microphone…"
-                  : voice.listening
-                    ? "Listening… release to send"
-                    : "Hold to speak"}
+                {voice.listening ? "Listening… release to send" : "Hold to speak"}
               </button>
             )}
             <button
@@ -162,7 +166,7 @@ export function Composer() {
             </button>
           </div>
           <p className="mt-2 text-center text-[10px] tracking-wide text-muted-foreground">
-            SPEAK IN HINDI OR ENGLISH · RELEASE TO SEND
+            HOLD, SPEAK, RELEASE. WE'LL TAKE IT FROM THERE.
           </p>
         </div>
       </div>

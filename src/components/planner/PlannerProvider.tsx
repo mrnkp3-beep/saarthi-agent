@@ -30,7 +30,6 @@ type PlannerValue = {
   saved: boolean;
   saving: boolean;
   send: (text: string, voice?: boolean) => void;
-  sendAudio: (recording: Blob) => void;
   change: (patch: Operation[], summary: string) => void;
   undo: () => void;
   newTrip: () => void;
@@ -179,10 +178,9 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
       toast(error instanceof Error ? error.message : "That change couldn't be made.");
     }
   };
-  const send = (raw: string | Blob, voice = false) => {
-    const recording = typeof raw === "string" ? undefined : raw;
-    const text = typeof raw === "string" ? raw.trim() : "";
-    if (!text && !recording) return;
+  const send = (raw: string, voice = false) => {
+    const text = raw.trim();
+    if (!text) return;
     stopSpeaking();
     speechAllowed.current = voice;
     abort.current?.abort();
@@ -190,13 +188,12 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
     const turn = generation.current;
     const controller = new AbortController();
     abort.current = controller;
-    const messageId = crypto.randomUUID();
-    let nextChat: Chat[] = recording ? [...chat] : [...chat, { id: messageId, role: "user", text }];
+    const nextChat: Chat[] = [...chat, { id: crypto.randomUUID(), role: "user", text }];
     const id = tripId || crypto.randomUUID();
     setTripId(id);
     setChat(nextChat);
     setPending(true);
-    setStreaming(recording ? "Transcribing with Sarvam…" : "");
+    setStreaming("");
     let spoken = "";
     requestTurn(
       itinerary,
@@ -243,13 +240,6 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
       },
       (encoded) => {
         if (generation.current === turn && voice) speak(spoken, encoded);
-      },
-      recording,
-      (transcript) => {
-        if (generation.current !== turn || !recording) return;
-        nextChat = [...chat, { id: messageId, role: "user", text: transcript }];
-        setChat(nextChat);
-        setStreaming("");
       },
     )
       .catch((error: unknown) => {
@@ -311,7 +301,6 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
         saved,
         saving: saver.isPending,
         send,
-        sendAudio: (recording) => send(recording, true),
         change,
         undo,
         newTrip: () => reset(),

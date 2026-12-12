@@ -2,103 +2,110 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { usePlanner } from "@/components/planner/PlannerProvider";
 
+type RecognitionEvent = {
+  results: {
+    length: number;
+    [index: number]:
+      { isFinal: boolean; [index: number]: { transcript: string } | undefined } | undefined;
+  };
+};
+interface Recognition {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  onresult: ((event: RecognitionEvent) => void) | null;
+  onerror: ((event: { error: string }) => void) | null;
+  addEventListener: (name: "error", listener: (event: { error: string }) => void) => void;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+}
+declare global {
+  interface Window {
+    SpeechRecognition?: new () => Recognition;
+    webkitSpeechRecognition?: new () => Recognition;
+  }
+}
 export function useVoice() {
-  const { sendAudio, interrupt } = usePlanner();
-  const sendLatest = useRef(sendAudio);
+  const { send, interrupt } = usePlanner();
+  const sendLatest = useRef(send);
   useEffect(() => {
-    sendLatest.current = sendAudio;
-  }, [sendAudio]);
+    sendLatest.current = send;
+  }, [send]);
   const [listening, setListening] = useState(false);
-  const [starting, setStarting] = useState(false);
-  const active = useRef<MediaRecorder | null>(null);
-  const stream = useRef<MediaStream | null>(null);
+  const [words, setWords] = useState("");
+  const active = useRef<Recognition | null>(null);
   const held = useRef(false);
-  const session = useRef(0);
+  const transcript = useRef("");
+  const failed = useRef(false);
   useEffect(
     () => () => {
-      session.current += 1;
-      held.current = false;
-      if (active.current?.state === "recording") active.current.stop();
-      stream.current?.getTracks().forEach((track) => track.stop());
+      if (active.current) {
+        active.current.onend = null;
+        active.current.abort();
+      }
     },
     [],
   );
   const start = () => {
-    if (held.current || active.current) return;
+    if (held.current) return;
     interrupt();
-    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-      toast("Audio recording isn't available in this browser. Use the keyboard instead.");
+    const Constructor = window.SpeechRecognition ?? window.webkitSpeechRecognition;
+    if (!Constructor) {
+      toast(
+        "Voice recognition isn't available in this browser. Try Chrome or Safari, or use the keyboard.",
+      );
       return;
     }
+    const recognition = new Constructor();
+    active.current = recognition;
     held.current = true;
-    session.current += 1;
-    const currentSession = session.current;
-    setStarting(true);
-    navigator.mediaDevices
-      .getUserMedia({ audio: true })
-      .then((microphone) => {
-        if (!held.current || currentSession !== session.current) {
-          microphone.getTracks().forEach((track) => track.stop());
-          return;
-        }
-        stream.current = microphone;
-        const mimeType = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm"].find((type) =>
-          MediaRecorder.isTypeSupported(type),
-        );
-        const recorder = new MediaRecorder(microphone, mimeType ? { mimeType } : {});
-        active.current = recorder;
-        const chunks: Blob[] = [];
-        let failed = false;
-        recorder.addEventListener("dataavailable", (event) => {
-          if (event.data.size) chunks.push(event.data);
-        });
-        recorder.addEventListener("error", () => {
-          failed = true;
-          held.current = false;
-          setListening(false);
-          microphone.getTracks().forEach((track) => track.stop());
-          active.current = null;
-          toast("The recording failed. Please hold to speak again or type instead.");
-        });
-        recorder.addEventListener("stop", () => {
-          microphone.getTracks().forEach((track) => track.stop());
-          if (currentSession !== session.current) return;
-          active.current = null;
-          stream.current = null;
-          held.current = false;
-          setListening(false);
-          if (failed) return;
-          const recording = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
-          if (!recording.size) toast("I didn't catch any audio. Hold the button while speaking.");
-          else if (recording.size > 8 * 1024 * 1024)
-            toast("That recording is too long. Please try a shorter message.");
-          else sendLatest.current(recording);
-        });
-        recorder.start();
-        setStarting(false);
-        setListening(true);
-      })
-      .catch((error: unknown) => {
-        if (currentSession !== session.current) return;
-        held.current = false;
-        setStarting(false);
-        setListening(false);
-        active.current = null;
-        stream.current?.getTracks().forEach((track) => track.stop());
-        stream.current = null;
-        toast(
-          error instanceof Error && error.name === "NotAllowedError"
-            ? "Allow microphone access, then hold to speak again."
-            : "The microphone couldn't start. Try again or use the keyboard.",
-        );
-      });
+    transcript.current = "";
+    failed.current = false;
+    setWords("");
+    recognition.lang = "en-IN";
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.onresult = (event) => {
+      let text = "";
+      for (let index = 0; index < event.results.length; index += 1)
+        text += `${event.results[index]?.[0]?.transcript ?? ""} `;
+      transcript.current = text.trim();
+      setWords(text.trim());
+    };
+    recognition.addEventListener("error", (event) => {
+      failed.current = true;
+      held.current = false;
+      setListening(false);
+      toast(
+        event.error === "not-allowed"
+          ? "Allow microphone access to speak to Safar."
+          : "I couldn't hear that. Hold to speak again or type instead.",
+      );
+    });
+    recognition.onend = () => {
+      held.current = false;
+      setListening(false);
+      active.current = null;
+      if (!failed.current && transcript.current.trim())
+        sendLatest.current(transcript.current, true);
+      else if (!failed.current) toast("I didn't catch any words. Hold the button while speaking.");
+      setWords("");
+    };
+    try {
+      recognition.start();
+      setListening(true);
+    } catch {
+      held.current = false;
+      failed.current = true;
+      setListening(false);
+      toast("The microphone couldn't start. Try again or use the keyboard.");
+    }
   };
   const stop = () => {
     held.current = false;
-    setStarting(false);
-    setListening(false);
-    if (active.current?.state === "recording") active.current.stop();
-    else if (!active.current) session.current += 1;
+    active.current?.stop();
   };
-  return { listening, starting, start, stop };
+  return { listening, words, start, stop };
 }
