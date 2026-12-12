@@ -162,3 +162,25 @@
     animation: none;
   }
 }
+
+@keyframes patch-glow {
+  0% {
+    background-color: var(--accent);
+    transform: translateY(3px);
+  }
+  100% {
+    background-color: var(--card);
+    transform: translateY(0);
+  }
+}
+@utility patch-card {
+  animation: patch-glow 1.2s ease-out;
+}
+@utility safe-bottom {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+@media (prefers-reduced-motion: reduce) {
+  .patch-card {
+    animation: none;
+  }
+}

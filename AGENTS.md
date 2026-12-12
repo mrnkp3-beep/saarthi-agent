@@ -48,7 +48,9 @@ Common findings:
 
 ## Safar architecture
 
-- `src/data/places.ts` is the only source of places, prices, opening hours, closed days and transport rows. UI reads those values from it by place id; never render them from model output. Why: the owner forbids showing anything not in that file. The file keeps one place per line and is in `.prettierignore` so it stays under the line limit.
-- Model output passes through `sanitizeReply` in `src/lib/plan.ts` before it reaches the client. Why: it drops unknown places and any sentence carrying a price, time, distance or duration.
-- Sarvam calls live in `src/lib/safar.server.ts`, reached only through the server functions in `src/lib/safar.functions.ts`, reading `SARVAM_API_KEY` in the handler. A missing key returns `reason: "no_key"`; never add a canned or fallback answer. Why: the owner wants the app to say so plainly.
-- Conversation and trip state live in `SafarProvider` (React state, mounted in `__root.tsx`), not in the URL or storage. Trip tab and day are URL search params on `/trip`.
+- `src/lib/planner/itinerary.ts` defines the single itinerary object and validates/applyPatch operations atomically, preserving IDs and unscheduled spots. Why: small spoken changes must not replace the whole plan.
+- The UI lives in `src/components/planner`; `PlannerProvider` owns the open trip, chat, Undo snapshot and affected-card IDs. Why: chat and itinerary must update together. `/` is My Trips, `/assistant` is the conversation, `/trip` has URL tab/day filters.
+- Trip persistence uses `src/lib/planner/trips.functions.ts`, with requireSupabaseAuth and owner-scoped RLS, one JSON itinerary and chat per trips row. Why: each owner sees only their trips.
+- `/api/turn` delegates to `src/lib/planner/turn.server.ts`; secret reads occur only in the handler. It streams prose but applies no operations until the complete response passes the schema and applyPatch. Why: partial model output must never corrupt a trip.
+- The owner chose Sarvam for chat and TTS. Browser speech recognition handles v1 input; browser speech synthesis is the audio fallback. Why: no model is hosted here and microphone input should be low latency.
+- The places catalogue is optional photo enrichment, not a restriction on model output. Search sources and unavailable search state must be visible. Why: the owner now permits any place in India but unverified details must stay honest.
