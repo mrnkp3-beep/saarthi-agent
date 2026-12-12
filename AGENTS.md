@@ -45,3 +45,10 @@ Common findings:
   handler.
 - Component defined inside a component: move it to module level.
 - File over 600 lines: move a component, hook or helper into its own file.
+
+## Safar architecture
+
+- `src/data/places.ts` is the only source of places, prices, opening hours, closed days and transport rows. UI reads those values from it by place id; never render them from model output. Why: the owner forbids showing anything not in that file. The file keeps one place per line and is in `.prettierignore` so it stays under the line limit.
+- Model output passes through `sanitizeReply` in `src/lib/plan.ts` before it reaches the client. Why: it drops unknown places and any sentence carrying a price, time, distance or duration.
+- Sarvam calls live in `src/lib/safar.server.ts`, reached only through the server functions in `src/lib/safar.functions.ts`, reading `SARVAM_API_KEY` in the handler. A missing key returns `reason: "no_key"`; never add a canned or fallback answer. Why: the owner wants the app to say so plainly.
+- Conversation and trip state live in `SafarProvider` (React state, mounted in `__root.tsx`), not in the URL or storage. Trip tab and day are URL search params on `/trip`.
