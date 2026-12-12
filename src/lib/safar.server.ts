@@ -111,6 +111,7 @@ export async function transcribeWithSarvam(
   form.append("file", audio, audio.name);
   form.append("model", SPEECH_MODEL);
   form.append("mode", "transcribe");
+  form.append("language_code", "unknown");
 
   let response: Response;
   try {
@@ -118,6 +119,7 @@ export async function transcribeWithSarvam(
       method: "POST",
       headers: { "api-subscription-key": apiKey },
       body: form,
+      signal: AbortSignal.timeout(30000),
     });
   } catch (error) {
     console.error("Sarvam speech request failed", error);
@@ -125,7 +127,7 @@ export async function transcribeWithSarvam(
   }
 
   if (!response.ok) {
-    console.error("Sarvam speech returned", response.status, await response.text());
+    console.error("Sarvam speech returned", response.status);
     return { ok: false, reason: "provider" };
   }
 
