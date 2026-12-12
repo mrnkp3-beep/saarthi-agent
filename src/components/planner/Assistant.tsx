@@ -17,10 +17,12 @@ import { PLACES } from "@/data/places";
 import type { TurnResult } from "@/lib/planner/itinerary";
 import { usePlanner } from "./PlannerProvider";
 import { ItineraryView } from "./ItineraryView";
+import { MultilingualWelcome } from "./MultilingualWelcome";
+import { IntakeReply } from "./IntakeReply";
 const prompts = [
   "A budget trip to Goa",
-  "Four days in Coorg under 30k",
-  "Where should I go for a quiet weekend?",
+  "30 हज़ार में कूर्ग की चार दिन की यात्रा",
+  "શાંત વીકએન્ડ માટે ક્યાં જવું જોઈએ?",
   "Chikmagalur or Coorg in December?",
   "Somewhere for New Year that isn't crowded",
   "Three days in Udaipur without rushing",
@@ -35,6 +37,11 @@ export function Assistant() {
   const [other, setOther] = useState(false);
   const [vote, setVote] = useState<"up" | "down" | null>(null);
   const started = planner.chat.length > 0;
+  const lastMessage = planner.chat.at(-1);
+  const question = lastMessage?.role === "assistant" ? lastMessage.text : "";
+  const intake = /When would you like to travel|कब यात्रा|ક્યારે મુસાફરી/.test(question)
+    ? "dates"
+    : /budget for this trip|यात्रा का बजट|મુસાફરીનું બજેટ/.test(question) ? "budget" : null;
   return (
     <>
       {!started ? (
@@ -43,10 +50,7 @@ export function Assistant() {
             A little wanderlust. A lot of possibility.
           </p>
           <h1 className="font-display text-5xl font-semibold tracking-tight">Hi there!</h1>
-          <p className="mt-4 max-w-md text-base leading-relaxed text-muted-foreground">
-            Where shall we go? Tell me what's on your mind,
-            <br className="hidden sm:block" /> and we'll turn it into a trip worth taking.
-          </p>
+          <MultilingualWelcome />
           <div className="mt-10 flex items-center justify-between">
             <h2 className="font-display text-2xl font-semibold">Explore more</h2>
             <button
@@ -76,9 +80,7 @@ export function Assistant() {
           <div className="mt-8 flex items-start gap-3 text-xs leading-relaxed text-muted-foreground">
             <Sparkles className="mt-0.5 size-4 shrink-0 text-primary" />
             <p>
-              Speak naturally. Change your mind. Your itinerary
-              <br />
-              will grow with the conversation.
+              Start with a destination. I'll ask about your dates and budget, one question at a time, before shaping your itinerary.
             </p>
           </div>
         </div>
@@ -102,6 +104,7 @@ export function Assistant() {
               </p>
             </div>
           ))}
+          {intake && !planner.pending && !planner.itinerary.days.length && <IntakeReply key={intake} step={intake} />}
           {planner.pending && (
             <div role="status" className="rounded-2xl bg-secondary/60 px-4 py-3">
               <p className="mb-1 flex items-center gap-2 text-xs text-primary">

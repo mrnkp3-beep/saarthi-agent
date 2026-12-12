@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { applyPatch, itinerarySchema, turnResultSchema, type TurnResult } from "./itinerary";
 import { transcribeWithSarvam } from "../safar.server";
+import { intakeQuestion, intakeStep } from "./intake";
 
 const inputSchema = z.object({
   itinerary: itinerarySchema,
@@ -38,7 +39,7 @@ Patch is an array of operations applied to the EXISTING itinerary, never return 
 {"op":"move_day","dayId":"existing","position":0}
 {"op":"edit_day","dayId":"existing","theme":"new theme"}
 {"op":"set_details","changes":{"title":"","startDate":"YYYY-MM-DD","notes":""}}
-If there is no plan and a destination is named, use set_details and add_day operations: 3 days by default, 2 to 7 if asked. Set a compelling trip title. For a change, return ONLY the operations needed. Move a whole beach day with move_day, not new days/items. If moving to Friday but no startDate is set, ask exactly ONE question for the departure date and return no patch. If a coffee stop is requested near a hotel but its location isn't known, ask exactly ONE question about its area and no patch. If they say "we're four now", set_travellers to 4; say two double-occupancy rooms estimated, check actual capacity. Do not silently guess ambiguous inputs. questions has at most one question; for ambiguity patch is empty. No extra questions when clear.
+Before creating the first plan, collect travel timing and total budget from the conversation. If timing is missing, ask when; otherwise if budget is missing, ask for budget. Ask exactly ONE question at a time, with no patch or suggestions. Explicitly flexible dates or budget count as answered; never invent an exact departure date from a month or flexible timing. Remember earlier answers, even if the latest message is just an amount. Discovery and comparisons may be answered without creating a plan. Once timing and budget are known and a destination is named, use set_details and add_day operations: 3 days by default, 2 to 7 if asked. Include the user's budget and timing in notes so future changes retain them. Set a compelling trip title. For a change, return ONLY the operations needed. Move a whole beach day with move_day, not new days/items. If moving to Friday but no startDate is set, ask exactly ONE question for the departure date and return no patch. If a coffee stop is requested near a hotel but its location isn't known, ask exactly ONE question about its area and no patch. If they say "we're four now", set_travellers to 4; say two double-occupancy rooms estimated, check actual capacity. Do not silently guess ambiguous inputs. questions has at most one question; for ambiguity patch is empty. No extra questions when clear.
 Only include highlights, transport, stays and tips on the initial trip request or when explicitly requested. Don't repeat them for minor changes. Suggestions should be practical, local and honest about unverified details. The app automatically calculates endDate and estimated double-occupancy rooms.`;
 }
 
@@ -91,6 +92,14 @@ export async function handleTurn(request: Request): Promise<Response> {
       const send = (event: string, data: unknown) => controller.enqueue(emitLine(event, data));
       try {
         send("transcript", { text: transcript });
+        const missing = intakeStep(input.itinerary, input.history, transcript);
+        if (missing) {
+          const question = intakeQuestion(missing, transcript);
+          send("result", turnResultSchema.parse({ transcript, reply: "", patch: [], questions: [question] }));
+          if (input.audioRequested) send("audio", { audio: null });
+          send("done", {});
+          return;
+        }
         send("thinking", { text: "Thinking through your trip…" });
         let sources: { title: string; url: string }[] = [];
         let snippets = "";

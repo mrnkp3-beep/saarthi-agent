@@ -54,3 +54,5 @@ Common findings:
 - `/api/turn` delegates to `src/lib/planner/turn.server.ts`; secret reads occur only in the handler. It streams prose but applies no operations until the complete response passes the schema and applyPatch. Why: partial model output must never corrupt a trip.
 - The owner chose Sarvam for chat and TTS. Browser speech recognition handles v1 input; browser speech synthesis is the audio fallback. Why: no model is hosted here and microphone input should be low latency.
 - The places catalogue is optional photo enrichment, not a restriction on model output. Search sources and unavailable search state must be visible. Why: the owner now permits any place in India but unverified details must stay honest.
+- Initial trip intake uses `src/lib/planner/intake.ts` before model planning, checking user messages for timing and budget and asking only one missing detail. Why: an initial request must not silently become a guessed plan.
+- Multilingual welcome and intake reply controls are shared planner components; future multilingual speech stays separate from welcome copy. Why: visible language support must not overpromise unverified audio capabilities.

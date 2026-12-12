@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { listTrips } from "@/lib/planner/trips.functions";
 import { usePlanner } from "./PlannerProvider";
+import { MultilingualWelcome } from "./MultilingualWelcome";
 
 export function EmailSignIn() {
   const [email, setEmail] = useState("");
@@ -92,6 +93,7 @@ export function MyTrips() {
       <p className="mt-3 text-base text-muted-foreground">
         A place for all the places you're going.
       </p>
+      <MultilingualWelcome />
       <button
         type="button"
         onClick={() =>

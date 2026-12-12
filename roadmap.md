@@ -1,4 +1,6 @@
 # Roadmap
+- [ ] Interactive timing/budget intake and English/Hindi/Gujarati welcome — verify this update
+- [ ] Multilingual Sarvam spoken responses — deferred until owner approves this flow and front end
 - [x] Trip storage (one row per trip) and email magic link sign-in
 - [x] Itinerary object and patch operations, with tests
 - [x] POST /api/turn: Sarvam model, patches, streaming and spoken audio
