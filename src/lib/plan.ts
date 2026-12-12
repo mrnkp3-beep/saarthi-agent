@@ -47,7 +47,7 @@ export function stripUnverified(text: string): string {
 export function cleanNote(note: string): string {
   const trimmed = note.trim();
   if (/\d|₹/.test(trimmed) || UNVERIFIED.test(trimmed)) return "";
-  return trimmed.slice(0, MAX_NOTE_LENGTH);
+  return (trimmed.charAt(0).toUpperCase() + trimmed.slice(1)).slice(0, MAX_NOTE_LENGTH);
 }
 
 /** Pulls the JSON object out of a model reply that may wrap it in reasoning or code fences. */
