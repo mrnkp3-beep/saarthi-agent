@@ -62,9 +62,9 @@ Common findings:
 - `preference.ts` gives the opening language (You, else phone); the open trip's wins. `cities.ts` finds the nearest city offline. Why: nothing external runs first.
 
 - Plan renders chat and one trip summary only; travel suggestions belong in the itinerary overview, and the trip has one day-navigation row with a booking action, not nested section tabs. Why: planning must stay conversational without hiding existing demo checkout.
-- `threads.ts` archives the conversation being left; `newTrip` and `openTrip` go through `reset`; `RecentChats` merges session threads with saved trips. Back on Plan and the Plan tab both call `newTrip`, so Plan always opens on its welcome; `hasInput` keeps threads with no user message out of the list, and a voice note enters the chat only once transcribed. Why: a new trip must never build on another chat, and nothing unsaid is kept.
+- `threads.ts` archives the conversation being left; `newTrip` and `openTrip` go through `reset`; `RecentChats` merges session threads with saved trips. Back and the Plan tab call `newTrip`; `hasInput` hides threads with no user message. Why: a new trip must never build on another chat.
 - `/trip` takes its back link, tab highlight and `tab=bookings` view from `tripStatus`: anything paid shows `TripPasses`. Why: a booked trip is not an itinerary sub-page.
-- Timed copy uses `useRotation` with a pause button and `ticker-fade`; language and spoken-reply settings live only in `YouSheet`. Why: duplicate controls cluttered Plan.
+- Timed copy uses `useRotation` with a pause button; language and spoken-reply settings live only in `YouSheet`. Why: duplicate controls.
 - `/trip` renders the one payment sheet (`TripCheckout`); others only set `checkoutIds`. Why: success must survive the switch to passes.
 - `placeOffers` alone decides where an offer shows in the day plan. Why: offers carry no item ID.
 - `guest.ts` keeps a guest's planned or paid trips on the device; sign-in uploads them; a cloud save is superseded only by the same trip. Why: paid trips vanished.
