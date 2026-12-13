@@ -6,6 +6,7 @@ import { RecentChats } from "./RecentChats";
 import { IntakeReply } from "./IntakeReply";
 import { intakeQuestion, questionStep } from "@/lib/planner/intake";
 import { IntakeChips } from "./IntakeChips";
+import { EmailSignIn } from "./YouSheet";
 import { pitches } from "@/lib/planner/languages";
 import { useRotation } from "@/lib/planner/use-rotation";
 
@@ -149,6 +150,13 @@ export function Assistant() {
                 itinerary.
               </p>
             </div>
+          )}
+          {planner.itinerary.days.length > 0 && planner.ready && !planner.user && planner.nudge && (
+            <EmailSignIn
+              title={`Save your ${planner.itinerary.title} plan?`}
+              text="Sign in with an email link to open it anytime, on any device. Until then it is kept on this phone."
+              onSkip={planner.dismissNudge}
+            />
           )}
           <div className="flex justify-center pt-1">
             <button

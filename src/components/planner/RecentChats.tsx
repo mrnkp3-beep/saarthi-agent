@@ -9,7 +9,7 @@ import { usePlanner } from "./PlannerProvider";
 /** Earlier conversations on the Plan landing; opening one brings back its own chat and plan. */
 export function RecentChats() {
   const planner = usePlanner();
-  const session = recentThreads(planner.threads, [], planner.tripId);
+  const session = recentThreads(planner.threads, planner.guestTrips, planner.tripId);
   return (
     <section aria-label="Recent chats" className="mt-8">
       <h2 className="font-display text-2xl font-semibold">Recent chats</h2>

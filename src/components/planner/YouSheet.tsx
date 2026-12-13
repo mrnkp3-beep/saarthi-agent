@@ -13,7 +13,18 @@ import {
 } from "@/components/ui/sheet";
 import { usePlanner } from "./PlannerProvider";
 
-export function EmailSignIn() {
+/** The one sign-in form: an email link, no password. `path` is where the link lands; `onSkip` adds a way to carry on as a guest. */
+export function EmailSignIn({
+  title = "A home for your trips",
+  text = "Sign in with an email link to save your plans. No password, no fuss.",
+  path = "",
+  onSkip,
+}: {
+  title?: string;
+  text?: string;
+  path?: string;
+  onSkip?: () => void;
+}) {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -25,7 +36,7 @@ export function EmailSignIn() {
         try {
           const { error } = await supabase.auth.signInWithOtp({
             email,
-            options: { emailRedirectTo: window.location.origin },
+            options: { emailRedirectTo: `${window.location.origin}${path}` },
           });
           if (error) toast(error.message);
           else setSent(true);
@@ -38,15 +49,16 @@ export function EmailSignIn() {
       className="rounded-2xl border border-border bg-card p-5 shadow-soft"
     >
       <h3 className="flex items-center gap-2 font-display text-xl">
-        <Mail className="size-4 text-primary" />A home for your trips
+        <Mail className="size-4 shrink-0 text-primary" />
+        {title}
       </h3>
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-        Sign in with an email link to save your plans. No password, no fuss.
+        {text}
       </p>
       {sent ? (
         <p role="status" className="mt-4 flex items-center gap-2 text-sm text-primary">
           <Check className="size-4" />
-          Check your inbox for your sign-in link.
+          Check your inbox for your sign-in link. Open it on this phone.
         </p>
       ) : (
         <div className="mt-4 flex gap-2">
@@ -67,6 +79,15 @@ export function EmailSignIn() {
             {busy ? "Sending…" : "Send link"}
           </button>
         </div>
+      )}
+      {onSkip && !sent && (
+        <button
+          type="button"
+          onClick={onSkip}
+          className="mt-2 min-h-11 w-full rounded-full text-sm font-semibold text-muted-foreground"
+        >
+          Continue as guest
+        </button>
       )}
     </form>
   );

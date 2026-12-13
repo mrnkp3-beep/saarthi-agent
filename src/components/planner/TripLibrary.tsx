@@ -5,6 +5,7 @@ import { ArrowRight, ChevronRight, LifeBuoy, Plus, Ticket } from "lucide-react";
 import { Suspense } from "react";
 import { toast } from "sonner";
 import { bundleTotal, selectedOffers, tripStatus } from "@/lib/planner/bookings";
+import { worthKeeping } from "@/lib/planner/guest";
 import type { Itinerary } from "@/lib/planner/itinerary";
 import { listTrips } from "@/lib/planner/trips.functions";
 import { rupees } from "./BookingPanel";
@@ -13,6 +14,7 @@ import { usePlanner } from "./PlannerProvider";
 type Entry = { key: string; itinerary: Itinerary; note: string; activate: () => void };
 type Target = "trip" | "passes" | "pay" | "help";
 
+const guestNote = "Kept on this phone. Sign in from You to open it on any device.";
 const isBooked = (itinerary: Itinerary) => tripStatus(itinerary.bookings ?? []) !== "planned";
 const facts = (itinerary: Itinerary) =>
   `${itinerary.days.length} days · ${itinerary.travellers} travellers${itinerary.startDate ? ` · ${itinerary.startDate}` : ""}`;
@@ -20,17 +22,28 @@ const facts = (itinerary: Itinerary) =>
 /** Itineraries lists plans with nothing paid, plus a short look at booked trips; My Trips lists trips with anything paid. */
 export function TripLibrary({ booked }: { booked: boolean }) {
   const planner = usePlanner();
-  const current: Entry[] = planner.itinerary.days.length
+  const current: Entry[] = worthKeeping(planner.itinerary)
     ? [
         {
           key: "open",
           itinerary: planner.itinerary,
-          note: planner.user ? "" : "Not saved yet. Sign in from You to keep it.",
+          note: planner.user ? "" : guestNote,
           activate: () => {},
         },
       ]
     : [];
-  if (!planner.user) return <Sections booked={booked} entries={current} />;
+  if (!planner.user) {
+    // A guest's other trips come from this device, so a paid trip stays listed after a new chat or a reload.
+    const kept = planner.guestTrips
+      .filter((trip) => trip.id !== planner.tripId)
+      .map((trip) => ({
+        key: trip.id,
+        itinerary: trip.itinerary,
+        note: guestNote,
+        activate: () => planner.openTrip(trip),
+      }));
+    return <Sections booked={booked} entries={[...current, ...kept]} />;
+  }
   return (
     <Suspense
       fallback={

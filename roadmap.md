@@ -12,17 +12,19 @@
 - [x] Itineraries: "Ready to book" plans with "Pay for whole trip", up to two booked trips linking to My Trips, "Plan another trip"
 - [ ] WhatsApp button in Companion; home city in You — on the owner's go-ahead
 - [ ] Pay buttons, success screen and Itineraries headings are partly English-only — translate on the owner's go-ahead
-- [ ] Chats without a plan yet, and guests' chats, last only for the visit — needs the owner's decision on saving them (sign-in is parked)
+- [x] Guests' plans and paid trips are kept on the phone and move into the account on sign-in; sign-in prompts after a plan is ready and after paying
+- [ ] Chats without a plan yet still last only for the visit — on the owner's go-ahead
+- [ ] Voice-first message bar, Back button on every conversation — discussed, on the owner's go-ahead
 - [x] App renamed to Saarthi; New trip sits at the end of the conversation
 - [x] Saarthi leads planning: destination, starting city (with current location), who is travelling, reason, days with advice, timing, budget with a cost estimate; tap answers in 11 languages; opens in the chosen or phone language
 - [ ] Date and budget entry boxes in the guided questions are English-only — translate on the owner's go-ahead
-- [ ] Parked by the owner: WhatsApp/PhonePe-style look, sign-in only when saving or paying
+- [ ] Parked by the owner: WhatsApp/PhonePe-style look
 - [x] Helpline call buttons dial the number the owner gave
 - [x] Trip storage (one row per trip) and email magic link sign-in
 - [x] Itinerary object and patch operations, with tests
 - [x] POST /api/turn: Sarvam model, patches, streaming and spoken audio
 - [x] My Trips, Assistant (chat over plan, voice, undo) and Itinerary screens
 - [ ] Live Serper search — connection was declined; requires the owner's Serper connection
-- [ ] Signed-in save/reload check — temporary test user was declined; requires an account signed in in preview
+- [ ] Signed-in save/reload check, including guest trips moving into the account after the email link — requires an account signed in in preview
 - [ ] Real microphone / audible phone check — requires the owner's phone and microphone permission
 - [ ] Recognise image — requires a separately agreed image-capable service; current voice/text service doesn't analyse photos

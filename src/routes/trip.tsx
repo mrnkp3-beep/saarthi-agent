@@ -62,9 +62,13 @@ function TripPage() {
           <ItineraryView tab={tab === "bookings" ? tab : "itinerary"} day={day} />
         )}
         <TripCheckout />
-        {!planner.user && !!planner.itinerary.days.length && (
+        {planner.ready && !planner.user && planner.nudge && !!planner.itinerary.days.length && (
           <div className="mt-8">
-            <EmailSignIn />
+            <EmailSignIn
+              title={`Save your ${planner.itinerary.title} plan?`}
+              text="Sign in with an email link to open it anytime, on any device. Until then it is kept on this phone."
+              onSkip={planner.dismissNudge}
+            />
           </div>
         )}
       </main>

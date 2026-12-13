@@ -19,6 +19,7 @@ import { intakeQuestion } from "@/lib/planner/intake";
 import { savePreference, usePreferredLanguage } from "@/lib/planner/preference";
 import { requestTurn } from "@/lib/planner/turn";
 import { archiveThread, type Thread } from "@/lib/planner/threads";
+import { keepGuestTrip, readGuestTrips, worthKeeping, writeGuestTrips } from "@/lib/planner/guest";
 
 type SavedTrip = Thread;
 type PlannerValue = {
@@ -27,6 +28,11 @@ type PlannerValue = {
   chat: Chat[];
   /** Conversations left during this visit, newest first. */
   threads: Thread[];
+  /** Trips a guest planned or paid for, kept on this device until they sign in. */
+  guestTrips: Thread[];
+  /** The "save your plan" prompt, until the guest chooses to continue without signing in. */
+  nudge: boolean;
+  dismissNudge: () => void;
   user: User | null;
   ready: boolean;
   pending: boolean;
@@ -72,6 +78,8 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
   const [tripId, setTripId] = useState("");
   const [chat, setChat] = useState<Chat[]>([]);
   const [threads, setThreads] = useState<Thread[]>([]);
+  const [guestTrips, setGuestTrips] = useState<Thread[]>([]);
+  const [nudge, setNudge] = useState(true);
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
   const [pending, setPending] = useState(false);
@@ -87,6 +95,15 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
   const speechAllowed = useRef(false);
   const saveQueue = useRef(Promise.resolve(true));
   const saveVersion = useRef(0);
+  const account = useRef(0);
+  const latest = useRef(new Map<string, number>());
+  const openId = useRef("");
+  const moving = useRef(false);
+  const upload = useServerFn(saveTrip);
+  const open = (id: string) => {
+    openId.current = id;
+    setTripId(id);
+  };
   const queryClient = useQueryClient();
   const saver = useMutation({
     mutationFn: useServerFn(saveTrip),
@@ -109,7 +126,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
         if (event === "SIGNED_OUT") {
           abort.current?.abort();
           generation.current += 1;
-          saveVersion.current += 1;
+          account.current += 1;
           speechAllowed.current = false;
           audio.current?.pause();
           window.speechSynthesis?.cancel();
@@ -118,7 +135,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
           setItinerary(emptyItinerary());
           setChat([]);
           setThreads([]);
-          setTripId("");
+          open("");
           setSaved(false);
           setBefore(null);
           setSuggestions(null);
@@ -135,6 +152,33 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
       audio.current?.pause();
     };
   }, [queryClient]);
+  useEffect(() => {
+    setGuestTrips(readGuestTrips());
+  }, []);
+  const userId = user?.id;
+  // Signing in moves everything kept on this device into the account, so nothing planned or paid as a guest is lost.
+  useEffect(() => {
+    const local = readGuestTrips();
+    if (!userId || !local.length || moving.current) return;
+    moving.current = true;
+    Promise.allSettled(local.map((trip) => upload({ data: trip })))
+      .then(async (results) => {
+        const moved = new Set(
+          local.filter((_, index) => results[index]?.status === "fulfilled").map((trip) => trip.id),
+        );
+        const left = readGuestTrips().filter((trip) => !moved.has(trip.id));
+        writeGuestTrips(left);
+        setGuestTrips(left);
+        if (moved.has(openId.current)) setSaved(true);
+        if (moved.size) toast("Your trips are now saved to your account.");
+        if (left.length) toast("Some trips couldn't be saved yet. They are still on this phone.");
+        await queryClient.invalidateQueries({ queryKey: ["trips"] });
+      })
+      .catch(() => toast("Your trips couldn't be refreshed."))
+      .finally(() => {
+        moving.current = false;
+      });
+  }, [userId, upload, queryClient]);
   const stopSpeaking = () => {
     speechAllowed.current = false;
     setSpeaking(false);
@@ -166,14 +210,24 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
     player.play().catch(fallback);
   };
   const persist = (next: Itinerary, messages: Chat[], id: string) => {
-    if (!user || !next.days.length) return;
+    if (!worthKeeping(next)) return;
+    if (!user) {
+      const kept = keepGuestTrip(readGuestTrips(), { id, itinerary: next, chat: messages });
+      writeGuestTrips(kept);
+      setGuestTrips(kept);
+      return;
+    }
     saveVersion.current += 1;
     const version = saveVersion.current;
+    const signedIn = account.current;
+    latest.current.set(id, version);
+    // Only a newer save of the same trip replaces this one; opening another trip must not drop it.
+    const current = () => latest.current.get(id) === version && signedIn === account.current;
     saveQueue.current = saveQueue.current.then(async () => {
-      if (version !== saveVersion.current) return false;
+      if (!current()) return false;
       try {
         await saver.mutateAsync({ data: { id, itinerary: next, chat: messages.slice(-100) } });
-        if (version === saveVersion.current) setSaved(true);
+        if (current() && openId.current === id) setSaved(true);
         return true;
       } catch {
         return false;
@@ -205,7 +259,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
           .map((day) => day.id),
       );
       const id = tripId || crypto.randomUUID();
-      setTripId(id);
+      open(id);
       persist(next, chat, id);
     } catch (error) {
       toast(error instanceof Error ? error.message : "That change couldn't be made.");
@@ -243,7 +297,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
       },
     ];
     const id = tripId || crypto.randomUUID();
-    setTripId(id);
+    open(id);
     setChat(nextChat);
     setPending(true);
     setStreaming("");
@@ -348,9 +402,8 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
     stopSpeaking();
     abort.current?.abort();
     generation.current += 1;
-    saveVersion.current += 1;
     setThreads((list) => archiveThread(list, { id: tripId, itinerary, chat }));
-    setTripId(trip?.id ?? crypto.randomUUID());
+    open(trip?.id ?? crypto.randomUUID());
     setItinerary(trip?.itinerary ?? emptyItinerary());
     setChat(trip?.chat ?? []);
     setSuggestions(null);
@@ -416,6 +469,9 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
         },
         chat,
         threads,
+        guestTrips,
+        nudge,
+        dismissNudge: () => setNudge(false),
         user,
         ready,
         pending,
@@ -439,7 +495,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
             return;
           }
           const id = tripId || crypto.randomUUID();
-          setTripId(id);
+          open(id);
           persist(itinerary, chat, id);
         },
       }}

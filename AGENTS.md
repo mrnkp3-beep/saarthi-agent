@@ -67,3 +67,5 @@ Common findings:
 - Copy that rotates on a timer uses `useRotation` with a visible pause button and the `ticker-fade` utility. Language and spoken-reply settings live only in `YouSheet`. Why: duplicate controls cluttered Plan.
 - `/trip` renders the one payment sheet (`TripCheckout`); other screens only set `checkoutIds`. Why: the success screen must survive the itinerary-to-passes switch.
 - `placeOffers` in `bookings.ts` alone decides where an offer shows in the day plan. Why: offers carry no item ID.
+- `src/lib/planner/guest.ts` keeps a guest's trips in device storage once `worthKeeping` (a day plan or anything paid); `PlannerProvider.persist` writes there without a user and uploads them all on sign-in. Queued cloud saves are superseded per trip ID only. Why: a paid trip vanished after New trip, a reload, or opening another trip mid-save.
+- `EmailSignIn` in `YouSheet.tsx` is the only sign-in form; prompts pass their own title, text and landing path. Why: one magic-link flow, no second auth UI.

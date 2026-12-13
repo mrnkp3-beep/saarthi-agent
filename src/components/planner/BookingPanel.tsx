@@ -29,6 +29,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { DemoQr } from "./DemoQr";
+import { EmailSignIn } from "./YouSheet";
 import { usePlanner } from "./PlannerProvider";
 
 export const rupees = (amount: number) => `₹${amount.toLocaleString("en-IN")}`;
@@ -296,6 +297,15 @@ function Checkout({ offers, nights }: { offers: Offer[]; nights: number }) {
                 <dd className="font-semibold">{done.titles.join(", ")}</dd>
               </div>
             </dl>
+            {planner.ready && !planner.user && (
+              <div data-testid="pass-sign-in" className="mt-5 text-left">
+                <EmailSignIn
+                  title="Keep your passes safe"
+                  text="Your passes are on this phone only. Enter your email for a sign-in link and they are saved to your account, ready on any device."
+                  path="/my-trips"
+                />
+              </div>
+            )}
             <Link
               to="/trip"
               search={{ tab: "bookings" }}
