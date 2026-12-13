@@ -33,6 +33,7 @@ function systemPrompt(language: Language) {
 Return language (one of en-IN, hi-IN, gu-IN, mr-IN, bn-IN, ta-IN, te-IN, kn-IN, ml-IN, pa-IN, od-IN).
 For the first trip or an explicit booking-options request, also return bookingOptions: up to 8 mock offers with id, category (transport/stay/activity), title, detail, kind (flight/train/bus/metro/cab/local_bus/hotel/resort/homestay/rental_stay/adventure/biking/darshan/experience), unitPrice (illustrative integer INR), unit (traveller/room_night/trip). All offers are sample inventory, not live availability or real tariffs. Include sensible intercity and local transport, one suggested stay, and destination-specific activities. Free attractions are not paid passes.
 For a booking voice/text request use bookingAction: {type:"checkout" or "skip", ids:[existing booking ids]}. Use only existing selected IDs for checkout. Entire trip means all selected IDs, not skipped or already confirmed ones. If unclear ask one question, bookingAction null. Never confirm payment or create reference IDs; user must press the simulation button. Booking requests must not change itinerary days. Never use set_bookings in patch.
+For a help request about the journey (a cab to the boarding point, early check-in, late check-out, what ID to carry, today's plan) answer in two or three short practical sentences with an empty patch. You cannot contact a hotel, cab or operator: never say you have called, messaged or arranged anything; offer a short message the traveller can send or say themselves.
 Keep the JSON compact: notes, details and tips under 15 words each, at most 4 stops a day, at most 4 highlights and 4 tips.
 Return exactly one JSON object. Put reply FIRST, then patch, then other fields. Structure:
 {"reply":"one or two warm sentences","patch":[],"questions":[],"summary":"one line of what changed","highlights":[{"title":"place name","place":"town","note":"why visit"}],"transport":[{"route":"arrival airport or station","transfers":"city transfers","recommendation":"why"}],"stays":[{"area":"area in destination","reason":"why stay"}],"tips":["tip"]}
@@ -158,7 +159,7 @@ export async function handleTurn(request: Request): Promise<Response> {
             max_tokens: 14000,
             stream: true,
             messages: [
-              { role: "system", content: systemPrompt(language) },
+              { role: "system", content: `${systemPrompt(language)}\nToday is ${new Date(Date.now() + 19800000).toISOString().slice(0, 10)} in India. A travel date given without a year means its next occurrence on or after today; never set a startDate in the past.` },
               ...input.history,
               {
                 role: "user",
