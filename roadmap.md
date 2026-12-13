@@ -14,7 +14,7 @@
 - [ ] Pay buttons, success screen and Itineraries headings are partly English-only — translate on the owner's go-ahead
 - [x] Guests' plans and paid trips are kept on the phone and move into the account on sign-in; sign-in prompts after a plan is ready and after paying
 - [ ] Chats without a plan yet still last only for the visit — on the owner's go-ahead
-- [ ] Voice-first message bar, Back button on every conversation — discussed, on the owner's go-ahead
+- [x] Voice-first message bar with typing one tap away; Back on every conversation; Plan tab always opens the welcome; chats with nothing said are never listed and voice notes show no "Transcribing" bubble
 - [x] App renamed to Saarthi; New trip sits at the end of the conversation
 - [x] Saarthi leads planning: destination, starting city (with current location), who is travelling, reason, days with advice, timing, budget with a cost estimate; tap answers in 11 languages; opens in the chosen or phone language
 - [ ] Date and budget entry boxes in the guided questions are English-only — translate on the owner's go-ahead

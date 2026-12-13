@@ -31,6 +31,17 @@ describe("each trip keeps its own conversation", () => {
     expect(list.map((entry) => entry.id)).toEqual(["goa", "shirdi"]);
     expect(list[0]?.chat[0]?.text).toBe("Goa in April");
   });
+  it("never lists a chat the traveller said nothing in", () => {
+    const silent: Thread = {
+      id: "silent",
+      itinerary: emptyItinerary(),
+      chat: [{ id: "q", role: "assistant", text: "Where would you like to travel?" }],
+    };
+    expect(archiveThread([], silent)).toEqual([]);
+    expect(recentThreads([silent], [silent, thread("goa", "Goa")], "").map((t) => t.id)).toEqual([
+      "goa",
+    ]);
+  });
   it("names a chat with no plan yet after its first message", () => {
     expect(threadTitle(thread("goa", "Goa in March"))).toBe("Goa in March");
   });

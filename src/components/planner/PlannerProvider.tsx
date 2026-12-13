@@ -288,14 +288,9 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
               text: intakeQuestion("destination", typeof text === "string" ? text : "", language),
             },
           ];
-    let nextChat: Chat[] = [
-      ...base,
-      {
-        id: messageId,
-        role: "user",
-        text: typeof text === "string" ? text : "Transcribing your voice…",
-      },
-    ];
+    // A voice note joins the conversation only once its words are known, so nothing unsaid is ever kept.
+    let nextChat: Chat[] =
+      typeof text === "string" ? [...base, { id: messageId, role: "user", text }] : base;
     const id = tripId || crypto.randomUUID();
     open(id);
     setChat(nextChat);
@@ -374,10 +369,8 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
       },
       language,
       (transcript) => {
-        if (generation.current !== turn) return;
-        nextChat = nextChat.map((entry) =>
-          entry.id === messageId ? { ...entry, text: transcript } : entry,
-        );
+        if (generation.current !== turn || typeof text === "string" || !transcript.trim()) return;
+        nextChat = [...base, { id: messageId, role: "user", text: transcript }];
         setChat(nextChat);
       },
     )

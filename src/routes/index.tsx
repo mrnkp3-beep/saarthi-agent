@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Header } from "@/components/safar/Header";
+import { ChevronLeft } from "lucide-react";
+import { Header, headerButton } from "@/components/safar/Header";
+import { usePlanner } from "@/components/planner/PlannerProvider";
 import { Assistant } from "@/components/planner/Assistant";
 import { Composer } from "@/components/planner/Composer";
 export const Route = createFileRoute("/")({
@@ -23,9 +25,21 @@ export const Route = createFileRoute("/")({
   component: PlanPage,
 });
 function PlanPage() {
+  const planner = usePlanner();
+  const started = planner.chat.length > 0 || planner.itinerary.days.length > 0;
   return (
     <div className="min-h-screen">
-      <Header />
+      <Header
+        left={
+          started && (
+            // Leaving keeps the conversation in recent chats when the traveller said something in it.
+            <button type="button" onClick={planner.newTrip} className={headerButton}>
+              <ChevronLeft className="size-5" />
+              Back
+            </button>
+          )
+        }
+      />
       <main className="mx-auto max-w-2xl px-5 pb-48">
         <Assistant />
       </main>

@@ -50,10 +50,10 @@ export const pitches: { code: Language; text: string }[] = [
   { code: "od-IN", text: "ମୁଁ ସାରଥୀ, ଆପଣଙ୍କ ଯାତ୍ରା ସାଥୀ। ମୁଁ ଆପଣଙ୍କ ସହ ଯାତ୍ରାର ଯୋଜନା କରେ ଏବଂ ଯାତାୟାତ, ରହଣି ଓ କାର୍ଯ୍ୟକଳାପ ବୁକ୍ କରିବାରେ ସାହାଯ୍ୟ କରେ।" },
 ];
 /** The line under the message bar: English, Hindi and the next three most spoken languages. */
-export const holdHints: { code: Language; text: string }[] = [
-  { code: "en-IN", text: "Hold the mic to speak · Tell Saarthi where you want to go" },
-  { code: "hi-IN", text: "माइक दबाकर बोलें · सारथी को बताएं कहाँ घूमना है" },
-  { code: "bn-IN", text: "মাইক চেপে ধরে বলুন · সারথিকে জানান কোথায় যেতে চান" },
-  { code: "mr-IN", text: "माइक दाबून बोला · सारथीला सांगा कुठे जायचे आहे" },
-  { code: "te-IN", text: "మైక్ నొక్కి పట్టుకుని మాట్లాడండి · ఎక్కడికి వెళ్లాలో సారథికి చెప్పండి" },
+export const holdHints: { code: Language; hold: string; text: string }[] = [
+  { code: "en-IN", hold: "Hold to speak", text: "Tell Saarthi where you want to go" },
+  { code: "hi-IN", hold: "दबाकर बोलें", text: "सारथी को बताएं कहाँ घूमना है" },
+  { code: "bn-IN", hold: "চেপে ধরে বলুন", text: "সারথিকে জানান কোথায় যেতে চান" },
+  { code: "mr-IN", hold: "दाबून बोला", text: "सारथीला सांगा कुठे जायचे आहे" },
+  { code: "te-IN", hold: "నొక్కి పట్టుకుని మాట్లాడండి", text: "ఎక్కడికి వెళ్లాలో సారథికి చెప్పండి" },
 ];

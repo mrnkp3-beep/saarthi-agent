@@ -15,6 +15,7 @@ export function BottomNav() {
   const planner = usePlanner();
   // The open trip belongs to My Trips once anything in it is paid.
   const booked = tripStatus(planner.itinerary.bookings ?? []) !== "planned";
+  const started = planner.chat.length > 0 || planner.itinerary.days.length > 0;
   const section = pathname.startsWith("/trip") ? (booked ? "/my-trips" : "/itineraries") : pathname;
   return (
     <nav
@@ -29,6 +30,10 @@ export function BottomNav() {
               key={to}
               to={to}
               aria-current={active ? "page" : undefined}
+              // Plan always opens on its welcome; the conversation being left moves to recent chats.
+              onClick={() => {
+                if (to === "/" && started) planner.newTrip();
+              }}
               className={`flex min-w-0 flex-col items-center justify-center gap-1 text-[11px] font-semibold ${active ? "text-primary" : "text-muted-foreground"}`}
             >
               <span

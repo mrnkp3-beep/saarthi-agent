@@ -69,6 +69,10 @@ export function Assistant() {
   useEffect(() => {
     if (count) end.current?.scrollIntoView({ block: "end" });
   }, [count, planner.pending]);
+  useEffect(() => {
+    if (!started) window.scrollTo(0, 0);
+  }, [started]);
+  const spoke = planner.chat.some((entry) => entry.role === "user");
   const meta = planner.user?.user_metadata;
   const saved: unknown = meta?.["full_name"] ?? meta?.["name"];
   const name = typeof saved === "string" ? (saved.trim().split(/\s+/)[0] ?? "") : "";
@@ -120,7 +124,11 @@ export function Assistant() {
             <div role="status" className="rounded-2xl bg-secondary/60 px-4 py-3">
               <p className="mb-1 flex items-center gap-2 text-xs text-primary">
                 <Sparkles className="size-3.5 animate-pulse" />
-                {planner.streaming ? "Saarthi is replying…" : "Thinking through your trip…"}
+                {planner.streaming
+                  ? "Saarthi is replying…"
+                  : lastMessage?.role === "user"
+                    ? "Thinking through your trip…"
+                    : "Listening to your voice note…"}
               </p>
               {planner.streaming && (
                 <p className="text-base leading-relaxed">{planner.streaming}</p>
@@ -158,16 +166,18 @@ export function Assistant() {
               onSkip={planner.dismissNudge}
             />
           )}
-          <div className="flex justify-center pt-1">
-            <button
-              type="button"
-              onClick={planner.newTrip}
-              className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-primary/30 bg-card px-5 text-sm font-semibold text-primary"
-            >
-              <Plus className="size-4" />
-              New trip
-            </button>
-          </div>
+          {(spoke || planner.itinerary.days.length > 0) && (
+            <div className="flex justify-center pt-1">
+              <button
+                type="button"
+                onClick={planner.newTrip}
+                className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-primary/30 bg-card px-5 text-sm font-semibold text-primary"
+              >
+                <Plus className="size-4" />
+                New trip
+              </button>
+            </div>
+          )}
           <div ref={end} className="scroll-mb-56" />
         </div>
       )}
