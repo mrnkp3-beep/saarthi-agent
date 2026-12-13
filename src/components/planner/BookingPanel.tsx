@@ -1,5 +1,5 @@
 import { BedDouble, BusFront, Check, Sparkles, Ticket, Volume2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import {
   bundleTotal,
@@ -18,33 +18,46 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { DemoQr } from "./DemoQr";
 import { usePlanner } from "./PlannerProvider";
 
-const rupees = (amount: number) => `₹${amount.toLocaleString("en-IN")}`;
+export const rupees = (amount: number) => `₹${amount.toLocaleString("en-IN")}`;
 const sections = [
   { category: "transport", icon: BusFront },
   { category: "stay", icon: BedDouble },
   { category: "activity", icon: Ticket },
 ] as const;
 
+/** Puts one offer back in the trip total, or marks it as arranged by the traveller. */
+export function setOfferStatus(
+  planner: ReturnType<typeof usePlanner>,
+  offer: Offer,
+  status: "selected" | "skipped",
+) {
+  const copy = bookingCopy(planner.language);
+  planner.change(
+    [
+      {
+        op: "set_bookings",
+        bookings: (planner.itinerary.bookings ?? []).map((entry) =>
+          entry.id === offer.id ? { ...entry, status } : entry,
+        ),
+      },
+    ],
+    `${offer.title}: ${status === "skipped" ? copy.skip : copy.add}`,
+  );
+}
+
 export function BookingPanel() {
   const planner = usePlanner();
-  const { itinerary, change, checkoutIds, setCheckoutIds } = planner;
+  const { itinerary, checkoutIds, setCheckoutIds } = planner;
   const copy = bookingCopy(planner.language);
   const offers = itinerary.bookings ?? [];
   const nights = Math.max(1, itinerary.days.length - 1);
   const open = selectedOffers(offers);
   const total = bundleTotal(offers, itinerary.travellers, nights);
   const setStatus = (offer: Offer, status: "selected" | "skipped") =>
-    change(
-      [
-        {
-          op: "set_bookings",
-          bookings: offers.map((entry) => (entry.id === offer.id ? { ...entry, status } : entry)),
-        },
-      ],
-      `${offer.title}: ${status === "skipped" ? copy.skip : copy.add}`,
-    );
+    setOfferStatus(planner, offer, status);
   if (!itinerary.days.length) return null;
   return (
     <section aria-label={copy.heading} className="space-y-4">
@@ -198,33 +211,18 @@ function OfferCard({
   );
 }
 
-function Checkout({ offers, nights }: { offers: Offer[]; nights: number }) {
+export function Checkout({ offers, nights }: { offers: Offer[]; nights: number }) {
   const planner = usePlanner();
   const { itinerary } = planner;
   const copy = bookingCopy(planner.language);
   const [name, setName] = useState("");
   const [preferences, setPreferences] = useState("");
-  const [qr, setQr] = useState("");
   const ids = offers.map((offer) => offer.id);
   const total = offers.reduce(
     (sum, offer) => sum + offerTotal(offer, itinerary.travellers, nights),
     0,
   );
   const payload = demoQrPayload(ids, total);
-  useEffect(() => {
-    if (!ids.length) return;
-    let live = true;
-    // Loaded on demand: the QR library is browser-only.
-    import("qrcode")
-      .then((library) => library.toDataURL(payload, { margin: 1, width: 360 }))
-      .then((image) => {
-        if (live) setQr(image);
-      })
-      .catch(() => setQr(""));
-    return () => {
-      live = false;
-    };
-  }, [payload, ids.length]);
   const confirm = () => {
     try {
       const next = confirmDemo(
@@ -274,10 +272,8 @@ function Checkout({ offers, nights }: { offers: Offer[]; nights: number }) {
           </li>
         </ul>
         <div className="mt-4 flex flex-col items-center rounded-2xl border border-border bg-card p-4">
-          {qr ? (
-            <img src={qr} alt="Demo QR code. It cannot take a payment." width={180} height={180} />
-          ) : (
-            <div className="size-[180px] rounded-xl bg-secondary" aria-hidden="true" />
+          {ids.length > 0 && (
+            <DemoQr payload={payload} size={180} alt="Demo QR code. It cannot take a payment." />
           )}
           <p className="mt-2 text-center text-xs font-semibold tracking-wide text-primary uppercase">
             Demo · not payable

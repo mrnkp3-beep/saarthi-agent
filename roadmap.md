@@ -5,7 +5,11 @@
 - [x] Demo bookings: book one item, skip one, or pay once for the trip with a mock UPI checkout
 - [x] Concierge: "Important for today" card with Listen, one-tap help and three trip stages, in-app only
 - [x] Four sections (Plan, Itineraries, My Trips, Companion) in a bottom bar, and You at the top right
-- [ ] Hand-offs between sections: "Save to Itineraries" in Plan and a "previously planned" shelf — next step, on the owner's go-ahead
+- [x] Plan landing: greeting, rotating introduction, recent chats, separate chat per trip with New trip
+- [x] WhatsApp-style message bar: hold to speak, slide to cancel, five-language hint; extra chips removed
+- [x] My Trips opens a trip on its passes (reference, demo QR, what is left to book) and goes back to My Trips
+- [ ] Book buttons on itinerary days and in travel suggestions, "Book all remaining"; WhatsApp button in Companion; home city in You — on the owner's go-ahead
+- [ ] Chats without a plan yet, and guests' chats, last only for the visit — needs the owner's decision on saving them (sign-in is parked)
 - [ ] Parked by the owner: richer planning intake (travellers, budget advice), WhatsApp/PhonePe-style look, sign-in only when saving or paying
 - [x] Helpline call buttons dial the number the owner gave
 - [x] Trip storage (one row per trip) and email magic link sign-in

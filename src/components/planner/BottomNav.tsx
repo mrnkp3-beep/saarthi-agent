@@ -1,23 +1,29 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { LifeBuoy, NotebookText, Sparkles, Ticket } from "lucide-react";
+import { tripStatus } from "@/lib/planner/bookings";
+import { usePlanner } from "./PlannerProvider";
 
 const tabs = [
-  { to: "/", label: "Plan", icon: Sparkles, also: "" },
-  { to: "/itineraries", label: "Itineraries", icon: NotebookText, also: "/trip" },
-  { to: "/my-trips", label: "My Trips", icon: Ticket, also: "" },
-  { to: "/companion", label: "Companion", icon: LifeBuoy, also: "" },
+  { to: "/", label: "Plan", icon: Sparkles },
+  { to: "/itineraries", label: "Itineraries", icon: NotebookText },
+  { to: "/my-trips", label: "My Trips", icon: Ticket },
+  { to: "/companion", label: "Companion", icon: LifeBuoy },
 ] as const;
 
 export function BottomNav() {
   const { pathname } = useLocation();
+  const planner = usePlanner();
+  // The open trip belongs to My Trips once anything in it is paid.
+  const booked = tripStatus(planner.itinerary.bookings ?? []) !== "planned";
+  const section = pathname.startsWith("/trip") ? (booked ? "/my-trips" : "/itineraries") : pathname;
   return (
     <nav
       aria-label="Main sections"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card pb-[env(safe-area-inset-bottom)]"
     >
       <div className="mx-auto grid h-16 max-w-2xl grid-cols-4">
-        {tabs.map(({ to, label, icon: Icon, also }) => {
-          const active = pathname === to || (also !== "" && pathname.startsWith(also));
+        {tabs.map(({ to, label, icon: Icon }) => {
+          const active = section === to;
           return (
             <Link
               key={to}

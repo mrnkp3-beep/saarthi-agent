@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { usePlanner } from "@/components/planner/PlannerProvider";
 
-/** Hold to record; on release the clip goes to the server, which transcribes it in whichever language was spoken. */
+/** Hold to record, slide away to cancel; on release the clip goes to the server, which transcribes it in whichever language was spoken. */
 export function useVoice() {
   const { send, interrupt } = usePlanner();
   const latest = useRef(send);
@@ -39,7 +39,7 @@ export function useVoice() {
         const release = () => media.getTracks().forEach((track) => track.stop());
         if (!held.current) {
           release();
-          toast("Keep holding while you speak, then release to send.");
+          if (!discard.current) toast("Keep holding while you speak, then release to send.");
           return;
         }
         const mimeType = ["audio/webm;codecs=opus", "audio/mp4"].find((type) =>
@@ -78,5 +78,11 @@ export function useVoice() {
     held.current = false;
     if (recorder.current?.state === "recording") recorder.current.stop();
   };
-  return { listening, words: "", start, stop };
+  /** Ends the recording without sending it, as when the finger slides away. */
+  const cancel = () => {
+    held.current = false;
+    discard.current = true;
+    if (recorder.current?.state === "recording") recorder.current.stop();
+  };
+  return { listening, start, stop, cancel };
 }

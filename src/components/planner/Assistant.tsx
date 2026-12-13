@@ -1,77 +1,71 @@
 import { Link } from "@tanstack/react-router";
-import { Lightbulb, RefreshCw, Send, Sparkles } from "lucide-react";
-import { useState } from "react";
+import { Pause, Play, Plus, Sparkles } from "lucide-react";
 import { usePlanner } from "./PlannerProvider";
-import { MultilingualWelcome } from "./MultilingualWelcome";
+import { RecentChats } from "./RecentChats";
 import { IntakeReply } from "./IntakeReply";
 import { questionStep } from "@/lib/planner/intake";
-const prompts = [
-  "A budget trip to Goa",
-  "30 हज़ार में कूर्ग की चार दिन की यात्रा",
-  "શાંત વીકએન્ડ માટે ક્યાં જવું જોઈએ?",
-  "Chikmagalur or Coorg in December?",
-  "Somewhere for New Year that isn't crowded",
-  "Three days in Udaipur without rushing",
-  "A slow week in Pondicherry",
-  "Two days on the backwaters in Alleppey",
-  "Gokarna or Goa for beaches?",
-  "A long weekend in Chikmagalur",
-];
+import { pitches } from "@/lib/planner/languages";
+import { useRotation } from "@/lib/planner/use-rotation";
+
+/** Safar's one introduction, shown in one language at a time. */
+function Pitch() {
+  const { index, playing, toggle } = useRotation(pitches.length, 4000);
+  const pitch = pitches[index];
+  return (
+    <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+      <p
+        key={pitch?.code}
+        lang={pitch?.code === "od-IN" ? "or" : pitch?.code.slice(0, 2)}
+        data-testid="pitch"
+        className={`min-h-32 text-lg leading-relaxed text-muted-foreground ${playing ? "ticker-fade" : ""}`}
+      >
+        {pitch?.text}
+      </p>
+      <button
+        type="button"
+        aria-label={playing ? "Pause languages" : "Play languages"}
+        onClick={toggle}
+        className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary"
+      >
+        {playing ? <Pause className="size-4" /> : <Play className="size-4" />}
+      </button>
+    </div>
+  );
+}
 export function Assistant() {
   const planner = usePlanner();
-  const [offset, setOffset] = useState(0);
-  const started = planner.chat.length > 0;
+  const started = planner.chat.length > 0 || planner.itinerary.days.length > 0;
   const lastMessage = planner.chat.at(-1);
   const question = lastMessage?.role === "assistant" ? lastMessage.text : "";
   const intake = questionStep(question);
+  const meta = planner.user?.user_metadata;
+  const saved: unknown = meta?.["full_name"] ?? meta?.["name"];
+  const name = typeof saved === "string" ? (saved.trim().split(/\s+/)[0] ?? "") : "";
   return (
     <>
       {!started ? (
         <div className="pt-8">
-          <p className="mb-3 text-xs font-semibold tracking-[0.2em] text-primary uppercase">
-            A little wanderlust. A lot of possibility.
-          </p>
-          <h1 className="font-display text-5xl font-semibold tracking-tight">Hi there!</h1>
-          <MultilingualWelcome />
-          <div className="mt-10 flex items-center justify-between">
-            <h2 className="font-display text-2xl font-semibold">Explore more</h2>
-            <button
-              type="button"
-              aria-label="Show other suggestions"
-              onClick={() => setOffset((value) => (value + 5) % prompts.length)}
-              className="inline-flex size-9 items-center justify-center rounded-full bg-secondary hover:bg-accent"
-            >
-              <RefreshCw className="size-4" />
-            </button>
-          </div>
-          <ul className="mt-4 space-y-3">
-            {prompts.slice(offset, offset + 5).map((prompt) => (
-              <li key={prompt}>
-                <button
-                  type="button"
-                  onClick={() => planner.send(prompt)}
-                  className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-border bg-card px-4 py-4 text-left shadow-soft hover:shadow-lift"
-                >
-                  <Lightbulb className="size-5 text-primary" />
-                  <span className="text-base">{prompt}</span>
-                  <Send className="size-4 text-muted-foreground" />
-                </button>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-8 flex items-start gap-3 text-xs leading-relaxed text-muted-foreground">
-            <Sparkles className="mt-0.5 size-4 shrink-0 text-primary" />
-            <p>
-              Start with a destination. I'll ask about your dates and budget, one question at a
-              time, before shaping your itinerary.
-            </p>
-          </div>
+          <h1 className="font-display text-5xl font-semibold tracking-tight">
+            Hi {name || "there"},
+          </h1>
+          <Pitch />
+          <RecentChats />
         </div>
       ) : (
         <div className="space-y-5 pt-5">
-          <p className="text-xs font-semibold tracking-[0.16em] text-primary uppercase">
-            Your conversation
-          </p>
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+            <p className="truncate text-xs font-semibold tracking-[0.16em] text-primary uppercase">
+              Your conversation
+            </p>
+            <button
+              type="button"
+              onClick={planner.newTrip}
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-primary/30 bg-card px-4 text-sm font-semibold text-primary"
+            >
+              <Plus className="size-4" />
+              New trip
+            </button>
+          </div>
           {planner.chat.map((chat) => (
             <div key={chat.id} className={chat.role === "user" ? "flex justify-end" : ""}>
               <p

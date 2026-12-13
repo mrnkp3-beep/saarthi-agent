@@ -61,3 +61,6 @@ Common findings:
 - Intake questions for every language live in one table in `intake.ts`; `questionStep` recognises them, and any reply to one counts as its answer. Why: per-language answer patterns looped in languages they did not cover.
 
 - Plan renders chat and one trip summary only; travel suggestions belong in the itinerary overview, and the trip has one day-navigation row with a booking action, not nested section tabs. Why: planning must stay conversational without hiding existing demo checkout.
+- `src/lib/planner/threads.ts` archives the conversation being left; `newTrip` and `openTrip` both go through `reset`, and Plan's `RecentChats` merges those session threads with saved trips. Why: a new trip must never build on another trip's chat.
+- `/trip` takes its back link, bottom-tab highlight and `tab=bookings` view from `tripStatus`: anything paid shows `TripPasses` and returns to My Trips. Why: a booked trip must not read as an itinerary sub-page.
+- Copy that rotates on a timer uses `useRotation` with a visible pause button and the `ticker-fade` utility. Language and spoken-reply settings live only in `YouSheet`. Why: duplicate controls cluttered Plan.

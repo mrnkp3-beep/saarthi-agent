@@ -316,7 +316,9 @@ export function ItineraryView({
               search={{ tab: "bookings" }}
               className="flex min-h-12 items-center justify-center rounded-full border border-primary/30 bg-card px-5 py-3 text-sm font-semibold text-primary"
             >
-              View booking options
+              {(itinerary.bookings ?? []).some((offer) => offer.status === "demo_confirmed")
+                ? "View passes and bookings"
+                : "View booking options"}
             </Link>
           )}
           {!compact && (

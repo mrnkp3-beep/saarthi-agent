@@ -157,7 +157,26 @@
   transform-origin: center;
 }
 
+@keyframes ticker-fade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  12%,
+  88% {
+    opacity: 1;
+  }
+}
+
+/* One pass lasts as long as one line stays up (4s in useRotation callers). */
+@utility ticker-fade {
+  animation: ticker-fade 4s ease-in-out both;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .ticker-fade {
+    animation: none;
+  }
   .voice-bar {
     animation: none;
   }

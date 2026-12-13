@@ -87,7 +87,10 @@ export function YouSheet() {
         You
       </button>
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="bottom" className="mx-auto max-h-[85vh] max-w-2xl overflow-auto rounded-t-3xl">
+        <SheetContent
+          side="bottom"
+          className="mx-auto max-h-[85vh] max-w-2xl overflow-auto rounded-t-3xl"
+        >
           <SheetHeader>
             <SheetTitle className="font-display text-2xl">You</SheetTitle>
             <SheetDescription>

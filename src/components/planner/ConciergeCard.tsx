@@ -1,7 +1,13 @@
 import { useNavigate } from "@tanstack/react-router";
 import { BellRing, Square, Volume2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { conciergeCard, conciergeCopy, currentStage, stages, type Stage } from "@/lib/planner/concierge";
+import {
+  conciergeCard,
+  conciergeCopy,
+  currentStage,
+  stages,
+  type Stage,
+} from "@/lib/planner/concierge";
 import { bookingCopy } from "@/lib/planner/languages";
 import { usePlanner } from "./PlannerProvider";
 

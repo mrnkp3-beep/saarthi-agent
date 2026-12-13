@@ -16,12 +16,15 @@ import { saveTrip } from "@/lib/planner/trips.functions";
 import { detectLanguage, type Language } from "@/lib/planner/languages";
 import { preselect } from "@/lib/planner/bookings";
 import { requestTurn } from "@/lib/planner/turn";
+import { archiveThread, type Thread } from "@/lib/planner/threads";
 
-type SavedTrip = { id: string; itinerary: Itinerary; chat: Chat[] };
+type SavedTrip = Thread;
 type PlannerValue = {
   itinerary: Itinerary;
   tripId: string;
   chat: Chat[];
+  /** Conversations left during this visit, newest first. */
+  threads: Thread[];
   user: User | null;
   ready: boolean;
   pending: boolean;
@@ -63,6 +66,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
   const language = itinerary.language ?? "en-IN";
   const [tripId, setTripId] = useState("");
   const [chat, setChat] = useState<Chat[]>([]);
+  const [threads, setThreads] = useState<Thread[]>([]);
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
   const [pending, setPending] = useState(false);
@@ -108,6 +112,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
           setStreaming("");
           setItinerary(emptyItinerary());
           setChat([]);
+          setThreads([]);
           setTripId("");
           setSaved(false);
           setBefore(null);
@@ -213,7 +218,14 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
     const controller = new AbortController();
     abort.current = controller;
     const messageId = crypto.randomUUID();
-    let nextChat: Chat[] = [...chat, { id: messageId, role: "user", text: typeof text === "string" ? text : "Transcribing your voice…" }];
+    let nextChat: Chat[] = [
+      ...chat,
+      {
+        id: messageId,
+        role: "user",
+        text: typeof text === "string" ? text : "Transcribing your voice…",
+      },
+    ];
     const id = tripId || crypto.randomUUID();
     setTripId(id);
     setChat(nextChat);
@@ -235,12 +247,24 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
         let next = applyPatch(itinerary, result.patch);
         spokenLanguage = result.language;
         next.language = result.language;
-        if (result.bookingOptions.length && !next.bookings?.length) next.bookings = preselect(result.bookingOptions);
+        if (result.bookingOptions.length && !next.bookings?.length)
+          next.bookings = preselect(result.bookingOptions);
         if (result.bookingAction) {
           const ids = result.bookingAction.ids;
-          const valid = ids.length > 0 && ids.every((id) => next.bookings?.some((offer) => offer.id === id && offer.status === "selected"));
+          const valid =
+            ids.length > 0 &&
+            ids.every((id) =>
+              next.bookings?.some((offer) => offer.id === id && offer.status === "selected"),
+            );
           if (valid && result.bookingAction.type === "checkout") setCheckoutIds(ids);
-          else if (valid && result.bookingAction.type === "skip") next = { ...next, bookings: next.bookings?.map((offer) => ids.includes(offer.id) ? { ...offer, status: "skipped" } : offer) ?? [] };
+          else if (valid && result.bookingAction.type === "skip")
+            next = {
+              ...next,
+              bookings:
+                next.bookings?.map((offer) =>
+                  ids.includes(offer.id) ? { ...offer, status: "skipped" } : offer,
+                ) ?? [],
+            };
           else toast("Choose the demo item you want to book below.");
         }
         setItinerary(next);
@@ -281,7 +305,9 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
       language,
       (transcript) => {
         if (generation.current !== turn) return;
-        nextChat = nextChat.map((entry) => (entry.id === messageId ? { ...entry, text: transcript } : entry));
+        nextChat = nextChat.map((entry) =>
+          entry.id === messageId ? { ...entry, text: transcript } : entry,
+        );
         setChat(nextChat);
       },
     )
@@ -307,6 +333,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
     abort.current?.abort();
     generation.current += 1;
     saveVersion.current += 1;
+    setThreads((list) => archiveThread(list, { id: tripId, itinerary, chat }));
     setTripId(trip?.id ?? crypto.randomUUID());
     setItinerary(trip?.itinerary ?? emptyItinerary());
     setChat(trip?.chat ?? []);
@@ -335,19 +362,40 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
         itinerary,
         tripId,
         language,
-        setLanguage: (value) => change([{ op: "set_details", changes: { language: value } }], "Reply language updated."),
+        setLanguage: (value) =>
+          change([{ op: "set_details", changes: { language: value } }], "Reply language updated."),
         audioEnabled,
         setAudioEnabled,
         speaking,
         checkoutIds,
         setCheckoutIds,
         readAloud: (text) => {
-          stopSpeaking(); speechAllowed.current = true;
-          const controller = new AbortController(); abort.current = controller;
+          stopSpeaking();
+          speechAllowed.current = true;
+          const controller = new AbortController();
+          abort.current = controller;
           const current = ++generation.current;
-          requestTurn(itinerary, text.slice(0, 2500), [], true, controller.signal, () => {}, () => {}, (encoded) => { if (generation.current === current) speak(text, encoded, detectLanguage(text, language)); }, language, () => {}, true).catch(() => { if (generation.current === current) speak(text, null); });
+          requestTurn(
+            itinerary,
+            text.slice(0, 2500),
+            [],
+            true,
+            controller.signal,
+            () => {},
+            () => {},
+            (encoded) => {
+              if (generation.current === current)
+                speak(text, encoded, detectLanguage(text, language));
+            },
+            language,
+            () => {},
+            true,
+          ).catch(() => {
+            if (generation.current === current) speak(text, null);
+          });
         },
         chat,
+        threads,
         user,
         ready,
         pending,

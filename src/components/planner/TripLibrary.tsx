@@ -98,7 +98,10 @@ function TripCard({
   const passes = offers.filter((offer) => offer.status === "demo_confirmed");
   const left = selectedOffers(offers).length;
   return (
-    <article data-testid="trip-card" className="rounded-2xl border border-border bg-card p-5 shadow-soft">
+    <article
+      data-testid="trip-card"
+      className="rounded-2xl border border-border bg-card p-5 shadow-soft"
+    >
       {booked && (
         <p className="mb-2 inline-flex rounded-full bg-accent px-3 py-1 text-xs font-semibold text-primary">
           {left ? `Partly booked · ${left} left to book` : "Fully booked"}

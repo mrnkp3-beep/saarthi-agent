@@ -30,6 +30,9 @@ export function confirmDemo(offers: Offer[], ids: string[], reference: string, t
 export function demoQrPayload(ids: string[], total: number) {
   return `SAFAR INTERNAL DEMO — NOT PAYABLE\nItems: ${ids.join(",")}\nSample total: INR ${total}\nNo tickets or reservations issued.`;
 }
+export function demoPassPayload(offer: Offer) {
+  return `SAFAR INTERNAL DEMO PASS — NOT A REAL TICKET\n${offer.title}\nReference: ${offer.reference}\nTraveller: ${offer.travellerName}`;
+}
 const groups: Record<Offer["kind"], string> = {
   flight: "intercity", train: "intercity", bus: "intercity",
   metro: "local", cab: "local", local_bus: "local",

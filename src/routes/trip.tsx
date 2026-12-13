@@ -4,7 +4,9 @@ import { z } from "zod";
 import { Header, headerButton } from "@/components/safar/Header";
 import { ItineraryView } from "@/components/planner/ItineraryView";
 import { usePlanner } from "@/components/planner/PlannerProvider";
+import { TripPasses } from "@/components/planner/TripPasses";
 import { EmailSignIn } from "@/components/planner/YouSheet";
+import { tripStatus } from "@/lib/planner/bookings";
 export const Route = createFileRoute("/trip")({
   validateSearch: z.object({ tab: z.string().optional(), day: z.number().optional() }),
   head: () => ({
@@ -25,13 +27,19 @@ export const Route = createFileRoute("/trip")({
 function TripPage() {
   const { tab, day } = Route.useSearch();
   const planner = usePlanner();
+  // A trip with anything paid belongs to My Trips: it goes back there and opens on its passes.
+  const booked = tripStatus(planner.itinerary.bookings ?? []) !== "planned";
   return (
     <div className="min-h-screen">
       <Header
         left={
-          <Link to="/itineraries" aria-label="Back to Itineraries" className={headerButton}>
+          <Link
+            to={booked ? "/my-trips" : "/itineraries"}
+            aria-label={booked ? "Back to My Trips" : "Back to Itineraries"}
+            className={headerButton}
+          >
             <ChevronLeft className="size-4" />
-            Back
+            {booked ? "My Trips" : "Itineraries"}
           </Link>
         }
       />
@@ -47,7 +55,11 @@ function TripPage() {
             {planner.saving ? "Saving…" : planner.saved ? "Saved" : "Save trip"}
           </button>
         ) : null}
-        <ItineraryView tab={tab === "bookings" ? tab : "itinerary"} day={day} />
+        {booked && tab === "bookings" ? (
+          <TripPasses />
+        ) : (
+          <ItineraryView tab={tab === "bookings" ? tab : "itinerary"} day={day} />
+        )}
         {!planner.user && !!planner.itinerary.days.length && (
           <div className="mt-8">
             <EmailSignIn />

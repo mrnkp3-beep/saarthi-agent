@@ -25,9 +25,7 @@ export function Companion() {
           <Phone className="size-6 shrink-0" />
           <span className="min-w-0">
             <span className="block text-base font-semibold">Call the helpline</span>
-            <span className="block text-sm opacity-90">
-              {helpline.label}
-            </span>
+            <span className="block text-sm opacity-90">{helpline.label}</span>
           </span>
         </a>
         <Link

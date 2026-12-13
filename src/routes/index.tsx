@@ -26,7 +26,7 @@ function PlanPage() {
   return (
     <div className="min-h-screen">
       <Header />
-      <main className="mx-auto max-w-2xl px-5 pb-80">
+      <main className="mx-auto max-w-2xl px-5 pb-48">
         <Assistant />
       </main>
       <Composer />
