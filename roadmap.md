@@ -1,6 +1,9 @@
 # Roadmap
-- [ ] Interactive timing/budget intake and English/Hindi/Gujarati welcome — verify this update
-- [ ] Multilingual Sarvam spoken responses — deferred until owner approves this flow and front end
+- [x] Interactive timing/budget intake in every supported language
+- [x] Spoken and written replies in all 11 Sarvam languages, voice input by recording
+- [x] Demo bookings: book one item, skip one, or pay once for the trip with a mock UPI checkout
+- [ ] Concierge: before, during and after-trip nudges with voice and text — next, on the owner's go-ahead
+- [ ] Home screen clean-up and combined trip canvas — after the concierge
 - [x] Trip storage (one row per trip) and email magic link sign-in
 - [x] Itinerary object and patch operations, with tests
 - [x] POST /api/turn: Sarvam model, patches, streaming and spoken audio

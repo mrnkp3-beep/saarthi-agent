@@ -3,7 +3,7 @@ export const offerSchema = z.object({
   id: z.string().min(1).max(100), category: z.enum(["transport", "stay", "activity"]),
   title: z.string().max(500), detail: z.string().max(1000),
   kind: z.enum(["flight", "train", "bus", "metro", "cab", "local_bus", "hotel", "resort", "homestay", "rental_stay", "adventure", "biking", "darshan", "experience"]),
-  unitPrice: z.number().int().min(0).max(100000),
+  unitPrice: z.number().min(0).max(100000).transform((value) => Math.round(value)),
   unit: z.enum(["traveller", "room_night", "trip"]),
   status: z.enum(["selected", "skipped", "demo_confirmed"]).default("selected"),
   reference: z.string().max(100).default(""),
@@ -29,4 +29,21 @@ export function confirmDemo(offers: Offer[], ids: string[], reference: string, t
 }
 export function demoQrPayload(ids: string[], total: number) {
   return `SAFAR INTERNAL DEMO — NOT PAYABLE\nItems: ${ids.join(",")}\nSample total: INR ${total}\nNo tickets or reservations issued.`;
+}
+const groups: Record<Offer["kind"], string> = {
+  flight: "intercity", train: "intercity", bus: "intercity",
+  metro: "local", cab: "local", local_bus: "local",
+  hotel: "stay", resort: "stay", homestay: "stay", rental_stay: "stay",
+  adventure: "", biking: "", darshan: "", experience: "",
+};
+/** Alternatives for the same need (bus or train, hotel or homestay) start with only the first one in the trip total. */
+export function preselect(offers: Offer[]): Offer[] {
+  const taken = new Set<string>();
+  return offers.map((offer) => {
+    const group = offer.category === "activity" ? "" : groups[offer.kind];
+    if (!group) return offer;
+    if (taken.has(group)) return { ...offer, status: "skipped" } satisfies Offer;
+    taken.add(group);
+    return offer;
+  });
 }

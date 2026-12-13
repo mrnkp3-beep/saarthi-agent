@@ -3,6 +3,7 @@ import { ArrowRight, CalendarDays, Check, Pencil, Plus, Users, Undo2, Circle } f
 import { useState } from "react";
 import { roomCount } from "@/lib/planner/itinerary";
 import { usePlanner } from "./PlannerProvider";
+import { BookingPanel } from "./BookingPanel";
 
 export function ChangeSummary() {
   const { summary, undo, canUndo } = usePlanner();
@@ -192,12 +193,7 @@ export function ItineraryView({
       )}
       <ChangeSummary />
       {tab === "bookings" ? (
-        <div className={card}>
-          <h2 className="font-display text-xl">No bookings in Safar</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Keep accommodation details in Notes. Safar plans the trip; booking happens elsewhere.
-          </p>
-        </div>
+        <BookingPanel />
       ) : (
         <div className="space-y-3">
           {tab !== "ideas" &&

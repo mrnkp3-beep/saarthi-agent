@@ -20,6 +20,7 @@ import { ItineraryView } from "./ItineraryView";
 import { MultilingualWelcome } from "./MultilingualWelcome";
 import { BookingPanel } from "./BookingPanel";
 import { IntakeReply } from "./IntakeReply";
+import { questionStep } from "@/lib/planner/intake";
 const prompts = [
   "A budget trip to Goa",
   "30 हज़ार में कूर्ग की चार दिन की यात्रा",
@@ -40,9 +41,7 @@ export function Assistant() {
   const started = planner.chat.length > 0;
   const lastMessage = planner.chat.at(-1);
   const question = lastMessage?.role === "assistant" ? lastMessage.text : "";
-  const intake = /When would you like to travel|कब यात्रा|ક્યારે મુસાફરી/.test(question)
-    ? "dates"
-    : /budget for this trip|यात्रा का बजट|મુસાફરીનું બજેટ/.test(question) ? "budget" : null;
+  const intake = questionStep(question);
   return (
     <>
       {!started ? (

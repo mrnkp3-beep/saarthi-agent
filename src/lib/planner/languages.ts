@@ -32,5 +32,6 @@ const copy: Record<Language, readonly string[]> = {
 };
 export function bookingCopy(language: Language) {
   const c = copy[language];
-  return { heading:c[0],transport:c[1],stay:c[2],activity:c[3],book:c[4],skip:c[5],add:c[6],bundle:c[7],checkout:c[8],confirm:c[9],confirmed:c[10],listen:c[11],close:c[12],name:c[13],preferences:c[14],disclaimer:c[15],total:c[16],passes:c[17] };
+  const at = (index: number) => c[index] ?? "";
+  return { heading: at(0), transport: at(1), stay: at(2), activity: at(3), book: at(4), skip: at(5), add: at(6), bundle: at(7), checkout: at(8), confirm: at(9), confirmed: at(10), listen: at(11), close: at(12), name: at(13), preferences: at(14), disclaimer: at(15), total: at(16), passes: at(17) };
 }

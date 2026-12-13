@@ -18,25 +18,24 @@ export function intakeStep(itinerary: Itinerary, history: Message[], text: strin
   if (!history.length && /where should|where can|or .*\?|compare|कहाँ|ક્યાં/i.test(text) && !/plan|trip to|go to/i.test(text)) return null;
   let hasDates = Boolean(itinerary.startDate) || timing.test(userText) || flexibleDates.test(userText);
   let hasBudget = spending.test(userText) || flexibleBudget.test(userText);
+  // A reply to an intake question answers it in any language; the planner asks again only if it is unusable.
   for (let index = 1; index < messages.length; index += 1) {
     const previous = messages[index - 1];
     const answer = messages[index];
-    if (previous?.role !== "assistant" || answer?.role !== "user") continue;
-    if (/When would you like to travel|कब यात्रा|ક્યારે મુસાફરી/.test(previous.content)) {
-      if (/^(?:flexible|not sure|undecided|haven.t decided|लचीली|तय नहीं|નક્કી નથી|લવચીક)[.!\s]*$/i.test(answer.content.trim())) hasDates = true;
-    }
-    if (/budget for this trip|यात्रा का बजट|મુસાફરીનું બજેટ/.test(previous.content)) {
-      if (/^[\d,]+(?:\s*[-–]\s*[\d,]+)?$/.test(answer.content.trim()) || /^(?:flexible|not sure|undecided|no limit|लचीला|तय नहीं|નક્કી નથી|લવચીક)[.!\s]*$/i.test(answer.content.trim())) hasBudget = true;
-    }
+    if (previous?.role !== "assistant" || answer?.role !== "user" || !answer.content.trim()) continue;
+    const asked = questionStep(previous.content);
+    if (asked === "dates") hasDates = true;
+    if (asked === "budget") hasBudget = true;
   }
   if (!hasDates) return "dates";
   if (!hasBudget) return "budget";
   return null;
 }
 
-export function intakeQuestion(step: IntakeStep, text: string, preferred?: Language): string {
-  const language = detectLanguage(text, preferred);
-  const translated: Partial<Record<Language, [string, string]>> = {
+const questions: Record<Language, [string, string]> = {
+    "en-IN": ["When would you like to travel? Share a date or month, or say your dates are flexible.", "What is your total budget for this trip? Share an amount in rupees, or say your budget is flexible."],
+    "hi-IN": ["आप कब यात्रा करना चाहते हैं? तारीख, महीना बताएं या कहें कि तारीख तय नहीं है।", "इस यात्रा का बजट कितना है? कुल रकम रुपये में बताएं या कहें कि बजट तय नहीं है।"],
+    "gu-IN": ["તમે ક્યારે મુસાફરી કરવા માંગો છો? તારીખ, મહિનો જણાવો અથવા તારીખ નક્કી નથી એવું કહો.", "આ મુસાફરીનું બજેટ કેટલું છે? કુલ રકમ રૂપિયામાં જણાવો અથવા બજેટ નક્કી નથી એવું કહો."],
     "mr-IN": ["तुम्हाला कधी प्रवास करायचा आहे? तारीख किंवा महिना सांगा, किंवा तारीख ठरलेली नाही असे सांगा.", "या सहलीचे एकूण बजेट किती आहे? रक्कम सांगा किंवा बजेट ठरलेले नाही असे सांगा."],
     "bn-IN": ["আপনি কখন ভ্রমণ করতে চান? তারিখ বা মাস বলুন, অথবা বলুন তারিখ ঠিক হয়নি।", "এই ভ্রমণের মোট বাজেট কত? টাকার পরিমাণ বলুন অথবা বলুন বাজেট ঠিক হয়নি।"],
     "ta-IN": ["நீங்கள் எப்போது பயணம் செய்ய விரும்புகிறீர்கள்? தேதி அல்லது மாதம் சொல்லுங்கள், அல்லது தேதி முடிவாகவில்லை என்று சொல்லுங்கள்.", "இந்தப் பயணத்தின் மொத்த செலவுத் திட்டம் என்ன? ரூபாயில் தொகை அல்லது இன்னும் முடிவு செய்யவில்லை என்று சொல்லுங்கள்."],
@@ -45,16 +44,17 @@ export function intakeQuestion(step: IntakeStep, text: string, preferred?: Langu
     "ml-IN": ["എപ്പോഴാണ് യാത്ര ചെയ്യാൻ ആഗ്രഹിക്കുന്നത്? തീയതിയോ മാസമോ പറയൂ, അല്ലെങ്കിൽ തീരുമാനിച്ചിട്ടില്ലെന്ന് പറയൂ.", "ഈ യാത്രയുടെ ആകെ ബജറ്റ് എത്രയാണ്? രൂപയിൽ തുക പറയൂ, അല്ലെങ്കിൽ തീരുമാനിച്ചിട്ടില്ലെന്ന് പറയൂ."],
     "pa-IN": ["ਤੁਸੀਂ ਕਦੋਂ ਯਾਤਰਾ ਕਰਨਾ ਚਾਹੁੰਦੇ ਹੋ? ਤਾਰੀਖ ਜਾਂ ਮਹੀਨਾ ਦੱਸੋ, ਜਾਂ ਕਹੋ ਅਜੇ ਤੈਅ ਨਹੀਂ ਹੈ।", "ਇਸ ਯਾਤਰਾ ਦਾ ਕੁੱਲ ਬਜਟ ਕਿੰਨਾ ਹੈ? ਰੁਪਇਆਂ ਵਿੱਚ ਰਕਮ ਦੱਸੋ ਜਾਂ ਕਹੋ ਅਜੇ ਤੈਅ ਨਹੀਂ ਹੈ।"],
     "od-IN": ["ଆପଣ କେବେ ଯାତ୍ରା କରିବାକୁ ଚାହୁଁଛନ୍ତି? ତାରିଖ କିମ୍ବା ମାସ କୁହନ୍ତୁ, କିମ୍ବା ଏଯାଏଁ ନିଷ୍ପତ୍ତି ହୋଇନାହିଁ କୁହନ୍ତୁ।", "ଏହି ଯାତ୍ରାର ମୋଟ ବଜେଟ୍ କେତେ? ଟଙ୍କାରେ ପରିମାଣ କୁହନ୍ତୁ କିମ୍ବା ଏଯାଏଁ ନିଷ୍ପତ୍ତି ହୋଇନାହିଁ କୁହନ୍ତୁ।"],
-  };
-  const pair = translated[language];
-  if (pair) return pair[step === "dates" ? 0 : 1];
-  if (language === "gu-IN") return step === "dates"
-    ? "તમે ક્યારે મુસાફરી કરવા માંગો છો? તારીખ, મહિનો જણાવો અથવા તારીખ નક્કી નથી એવું કહો."
-    : "આ મુસાફરીનું બજેટ કેટલું છે? કુલ રકમ રૂપિયામાં જણાવો અથવા બજેટ નક્કી નથી એવું કહો.";
-  if (language === "hi-IN") return step === "dates"
-    ? "आप कब यात्रा करना चाहते हैं? तारीख, महीना बताएं या कहें कि तारीख तय नहीं है।"
-    : "इस यात्रा का बजट कितना है? कुल रकम रुपये में बताएं या कहें कि बजट तय नहीं है।";
-  return step === "dates"
-    ? "When would you like to travel? Share a date or month, or say your dates are flexible."
-    : "What is your total budget for this trip? Share an amount in rupees, or say your budget is flexible.";
+};
+
+/** Which intake question, in any supported language, a message contains. */
+export function questionStep(text: string): IntakeStep | null {
+  for (const pair of Object.values(questions)) {
+    if (text.includes(pair[0])) return "dates";
+    if (text.includes(pair[1])) return "budget";
+  }
+  return null;
+}
+
+export function intakeQuestion(step: IntakeStep, text: string, preferred?: Language): string {
+  return questions[detectLanguage(text, preferred)][step === "dates" ? 0 : 1];
 }

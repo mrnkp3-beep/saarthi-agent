@@ -108,7 +108,9 @@ export async function transcribeWithSarvam(
   if (!apiKey) return { ok: false, reason: "no_key" };
 
   const form = new FormData();
-  form.append("file", audio, audio.name);
+  // Browsers label recordings "audio/webm;codecs=opus"; Sarvam accepts only the bare type.
+  const type = audio.type.split(";")[0]?.trim() || "application/octet-stream";
+  form.append("file", new File([audio], audio.name, { type }));
   form.append("model", SPEECH_MODEL);
   form.append("mode", "transcribe");
   form.append("language_code", "unknown");

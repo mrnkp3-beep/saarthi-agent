@@ -14,6 +14,7 @@ import {
 } from "@/lib/planner/itinerary";
 import { saveTrip } from "@/lib/planner/trips.functions";
 import { detectLanguage, type Language } from "@/lib/planner/languages";
+import { preselect } from "@/lib/planner/bookings";
 import { requestTurn } from "@/lib/planner/turn";
 
 type SavedTrip = { id: string; itinerary: Itinerary; chat: Chat[] };
@@ -136,9 +137,9 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
       if (speechAllowed.current && "speechSynthesis" in window) {
         const utterance = new SpeechSynthesisUtterance(text);
         utterance.lang = spokenLanguage;
-        utterance.onstart = () => setSpeaking(true);
-        utterance.onend = () => setSpeaking(false);
-        utterance.onerror = () => { setSpeaking(false); toast("Audio unavailable. Your text reply is still here."); };
+        utterance.addEventListener("start", () => setSpeaking(true));
+        utterance.addEventListener("end", () => setSpeaking(false));
+        utterance.addEventListener("error", () => setSpeaking(false));
         window.speechSynthesis.speak(utterance);
       }
     };
@@ -146,10 +147,12 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
       fallback();
       return;
     }
-    audio.current = new Audio(`data:audio/wav;base64,${encoded}`);
-    audio.current.onplay = () => setSpeaking(true);
-    audio.current.onended = () => setSpeaking(false);
-    audio.current.play().catch(fallback);
+    const player = new Audio(`data:audio/wav;base64,${encoded}`);
+    player.addEventListener("play", () => setSpeaking(true));
+    player.addEventListener("ended", () => setSpeaking(false));
+    player.addEventListener("pause", () => setSpeaking(false));
+    audio.current = player;
+    player.play().catch(fallback);
   };
   const persist = (next: Itinerary, messages: Chat[], id: string) => {
     if (!user || !next.days.length) return;
@@ -209,7 +212,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
     const controller = new AbortController();
     abort.current = controller;
     const messageId = crypto.randomUUID();
-    const nextChat: Chat[] = [...chat, { id: messageId, role: "user", text: typeof text === "string" ? text : "Transcribing your voice…" }];
+    let nextChat: Chat[] = [...chat, { id: messageId, role: "user", text: typeof text === "string" ? text : "Transcribing your voice…" }];
     const id = tripId || crypto.randomUUID();
     setTripId(id);
     setChat(nextChat);
@@ -231,7 +234,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
         let next = applyPatch(itinerary, result.patch);
         spokenLanguage = result.language;
         next.language = result.language;
-        if (result.bookingOptions.length && !next.bookings?.length) next.bookings = result.bookingOptions;
+        if (result.bookingOptions.length && !next.bookings?.length) next.bookings = preselect(result.bookingOptions);
         if (result.bookingAction) {
           const ids = result.bookingAction.ids;
           const valid = ids.length > 0 && ids.every((id) => next.bookings?.some((offer) => offer.id === id && offer.status === "selected"));
@@ -277,9 +280,8 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
       language,
       (transcript) => {
         if (generation.current !== turn) return;
-        const message = nextChat.find((entry) => entry.id === messageId);
-        if (message) message.text = transcript;
-        setChat([...nextChat]);
+        nextChat = nextChat.map((entry) => (entry.id === messageId ? { ...entry, text: transcript } : entry));
+        setChat(nextChat);
       },
     )
       .catch((error: unknown) => {
@@ -341,7 +343,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
           stopSpeaking(); speechAllowed.current = true;
           const controller = new AbortController(); abort.current = controller;
           const current = ++generation.current;
-          requestTurn(itinerary, text, [], true, controller.signal, () => {}, () => {}, (encoded) => { if (generation.current === current) speak(text, encoded, detectLanguage(text, language)); }, language, () => {}, true).catch(() => { if (generation.current === current) speak(text, null); });
+          requestTurn(itinerary, text.slice(0, 2500), [], true, controller.signal, () => {}, () => {}, (encoded) => { if (generation.current === current) speak(text, encoded, detectLanguage(text, language)); }, language, () => {}, true).catch(() => { if (generation.current === current) speak(text, null); });
         },
         chat,
         user,
