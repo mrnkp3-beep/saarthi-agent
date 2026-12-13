@@ -2,15 +2,22 @@ import { CalendarDays, Wallet } from "lucide-react";
 import { useState } from "react";
 import { usePlanner } from "./PlannerProvider";
 import type { IntakeStep } from "@/lib/planner/intake";
+import { isChipStep } from "@/lib/planner/intake-chips";
+import { IntakeChips } from "./IntakeChips";
 
 export function IntakeReply({ step }: { step: IntakeStep }) {
+  if (isChipStep(step)) return <IntakeChips step={step} />;
+  return <DetailReply step={step} />;
+}
+
+function DetailReply({ step }: { step: IntakeStep }) {
   const planner = usePlanner();
   const [budget, setBudget] = useState("");
   return (
     <div className="rounded-2xl border border-primary/20 bg-card p-5 shadow-soft">
       <p className="mb-3 flex items-center gap-2 text-sm font-medium text-primary">
         {step === "dates" ? <CalendarDays className="size-4" /> : <Wallet className="size-4" />}
-        {step === "dates" ? "First, your travel timing" : "Next, your trip budget"}
+        {step === "dates" ? "Your travel timing" : "Your trip budget"}
       </p>
       {step === "dates" ? (
         <div>

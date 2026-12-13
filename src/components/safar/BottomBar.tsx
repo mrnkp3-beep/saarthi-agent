@@ -89,7 +89,7 @@ export function BottomBar({ above }: { above?: ReactNode }) {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
       holding.current = false;
-      toast("Safar needs microphone access to hear you. Allow it in your browser and try again.");
+      toast("Saarthi needs microphone access to hear you. Allow it in your browser and try again.");
       return;
     }
     const stopStream = () => {
@@ -139,7 +139,7 @@ export function BottomBar({ above }: { above?: ReactNode }) {
             className={chip}
             onClick={() =>
               toast("Hotel comparison isn't available yet", {
-                description: "Safar has no hotel records, and it won't make any up.",
+                description: "Saarthi has no hotel records, and it won't make any up.",
               })
             }
           >
@@ -150,7 +150,7 @@ export function BottomBar({ above }: { above?: ReactNode }) {
             className={chip}
             onClick={() =>
               toast("Image recognition isn't available yet", {
-                description: "Safar can't read photos at the moment.",
+                description: "Saarthi can't read photos at the moment.",
               })
             }
           >

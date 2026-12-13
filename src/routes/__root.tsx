@@ -84,13 +84,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Safar — a voice trip planner for India" },
+      { title: "Saarthi — a voice trip planner for India" },
       {
         name: "description",
         content:
           "Talk through a trip anywhere in India and get a day-by-day plan, from a two-day break to a week away.",
       },
-      { property: "og:title", content: "Safar — a voice trip planner for India" },
+      { property: "og:title", content: "Saarthi — a voice trip planner for India" },
       {
         property: "og:description",
         content:

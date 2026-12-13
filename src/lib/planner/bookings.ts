@@ -28,10 +28,10 @@ export function confirmDemo(offers: Offer[], ids: string[], reference: string, t
   return offers.map((offer) => ids.includes(offer.id) ? { ...offer, status: "demo_confirmed", reference: `DEMO-${reference}-${offer.id}`, travellerName: travellerName.trim(), preferences } satisfies Offer : offer);
 }
 export function demoQrPayload(ids: string[], total: number) {
-  return `SAFAR INTERNAL DEMO — NOT PAYABLE\nItems: ${ids.join(",")}\nSample total: INR ${total}\nNo tickets or reservations issued.`;
+  return `SAARTHI INTERNAL DEMO — NOT PAYABLE\nItems: ${ids.join(",")}\nSample total: INR ${total}\nNo tickets or reservations issued.`;
 }
 export function demoPassPayload(offer: Offer) {
-  return `SAFAR INTERNAL DEMO PASS — NOT A REAL TICKET\n${offer.title}\nReference: ${offer.reference}\nTraveller: ${offer.travellerName}`;
+  return `SAARTHI INTERNAL DEMO PASS — NOT A REAL TICKET\n${offer.title}\nReference: ${offer.reference}\nTraveller: ${offer.travellerName}`;
 }
 const groups: Record<Offer["kind"], string> = {
   flight: "intercity", train: "intercity", bus: "intercity",

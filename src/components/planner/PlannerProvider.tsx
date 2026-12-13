@@ -15,6 +15,8 @@ import {
 import { saveTrip } from "@/lib/planner/trips.functions";
 import { detectLanguage, type Language } from "@/lib/planner/languages";
 import { preselect } from "@/lib/planner/bookings";
+import { intakeQuestion } from "@/lib/planner/intake";
+import { savePreference, usePreferredLanguage } from "@/lib/planner/preference";
 import { requestTurn } from "@/lib/planner/turn";
 import { archiveThread, type Thread } from "@/lib/planner/threads";
 
@@ -37,6 +39,8 @@ type PlannerValue = {
   saving: boolean;
   send: (text: string | Blob, voice?: boolean) => void;
   language: Language;
+  /** The language chosen in You or set on the phone; null when neither names a supported one. */
+  preferred: Language | null;
   setLanguage: (language: Language) => void;
   audioEnabled: boolean;
   setAudioEnabled: (enabled: boolean) => void;
@@ -63,7 +67,8 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
   const [audioEnabled, setAudioEnabled] = useState(true);
   const [speaking, setSpeaking] = useState(false);
   const [checkoutIds, setCheckoutIds] = useState<string[]>([]);
-  const language = itinerary.language ?? "en-IN";
+  const preferred = usePreferredLanguage();
+  const language = itinerary.language ?? preferred ?? "en-IN";
   const [tripId, setTripId] = useState("");
   const [chat, setChat] = useState<Chat[]>([]);
   const [threads, setThreads] = useState<Thread[]>([]);
@@ -218,8 +223,19 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
     const controller = new AbortController();
     abort.current = controller;
     const messageId = crypto.randomUUID();
+    // Saarthi opens every new trip, so its first question is part of the conversation.
+    const base: Chat[] =
+      chat.length || itinerary.days.length
+        ? chat
+        : [
+            {
+              id: crypto.randomUUID(),
+              role: "assistant",
+              text: intakeQuestion("destination", typeof text === "string" ? text : "", language),
+            },
+          ];
     let nextChat: Chat[] = [
-      ...chat,
+      ...base,
       {
         id: messageId,
         role: "user",
@@ -236,7 +252,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
     requestTurn(
       itinerary,
       text,
-      chat,
+      base,
       wantsAudio,
       controller.signal,
       (reply) => {
@@ -273,7 +289,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
           {
             id: crypto.randomUUID(),
             role: "assistant",
-            text: `${result.reply}${result.questions.length ? `\n${result.questions[0]}` : ""}`,
+            text: `${result.reply}${result.questions.length ? `\n${result.questions[0]}` : ""}`.trim(),
           },
         ];
         spoken = `${result.reply} ${result.questions.join(" ")}`;
@@ -362,8 +378,12 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
         itinerary,
         tripId,
         language,
-        setLanguage: (value) =>
-          change([{ op: "set_details", changes: { language: value } }], "Reply language updated."),
+        preferred,
+        setLanguage: (value) => {
+          savePreference(value);
+          if (itinerary.language || chat.length || itinerary.days.length)
+            change([{ op: "set_details", changes: { language: value } }], "Reply language updated.");
+        },
         audioEnabled,
         setAudioEnabled,
         speaking,

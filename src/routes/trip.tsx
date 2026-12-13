@@ -12,12 +12,12 @@ export const Route = createFileRoute("/trip")({
   validateSearch: z.object({ tab: z.string().optional(), day: z.number().optional() }),
   head: () => ({
     meta: [
-      { title: "Your itinerary — Safar" },
+      { title: "Your itinerary — Saarthi" },
       {
         name: "description",
         content: "A living day-by-day plan, ideas and notes for your trip in India.",
       },
-      { property: "og:title", content: "Your itinerary — Safar" },
+      { property: "og:title", content: "Your itinerary — Saarthi" },
       { property: "og:description", content: "Change your plans with a conversation." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

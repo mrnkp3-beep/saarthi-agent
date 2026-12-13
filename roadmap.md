@@ -13,7 +13,10 @@
 - [ ] WhatsApp button in Companion; home city in You — on the owner's go-ahead
 - [ ] Pay buttons, success screen and Itineraries headings are partly English-only — translate on the owner's go-ahead
 - [ ] Chats without a plan yet, and guests' chats, last only for the visit — needs the owner's decision on saving them (sign-in is parked)
-- [ ] Parked by the owner: agent-led planning intake (travellers, reason for the trip, duration and budget advice), WhatsApp/PhonePe-style look, sign-in only when saving or paying
+- [x] App renamed to Saarthi; New trip sits at the end of the conversation
+- [x] Saarthi leads planning: destination, starting city (with current location), who is travelling, reason, days with advice, timing, budget with a cost estimate; tap answers in 11 languages; opens in the chosen or phone language
+- [ ] Date and budget entry boxes in the guided questions are English-only — translate on the owner's go-ahead
+- [ ] Parked by the owner: WhatsApp/PhonePe-style look, sign-in only when saving or paying
 - [x] Helpline call buttons dial the number the owner gave
 - [x] Trip storage (one row per trip) and email magic link sign-in
 - [x] Itinerary object and patch operations, with tests

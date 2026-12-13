@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { bundleTotal, confirmDemo, offerTotal, placeOffers, preselect, type Offer } from "@/lib/planner/bookings";
 import { applyPatch, emptyItinerary } from "@/lib/planner/itinerary";
-import { intakeQuestion, intakeStep, questionStep } from "@/lib/planner/intake";
+import { intakeQuestion, intakeStep, intakeSteps, questionStep } from "@/lib/planner/intake";
 import { detectLanguage, languages } from "@/lib/planner/languages";
 
 const offer = (id: string, category: Offer["category"], unitPrice: number, unit: Offer["unit"]): Offer => ({
@@ -77,18 +77,17 @@ describe("Languages", () => {
   });
   it("asks the intake questions in every supported language and accepts the answer", () => {
     for (const { code } of languages) {
-      const dates = intakeQuestion("dates", "Goa", code);
-      const budget = intakeQuestion("budget", "Goa", code);
-      expect(questionStep(dates)).toBe("dates");
-      expect(questionStep(budget)).toBe("budget");
-      expect(
-        intakeStep(emptyItinerary(), [
-          { role: "user", content: "Goa" },
-          { role: "assistant", content: dates },
-          { role: "user", content: "20/12" },
-          { role: "assistant", content: budget },
-        ], "30000"),
-      ).toBeNull();
+      const history = intakeSteps.flatMap((step) => {
+        const question = intakeQuestion(step, "", code);
+        expect(questionStep(question)).toBe(step);
+        return [
+          { role: "assistant" as const, content: question },
+          { role: "user" as const, content: "ok" },
+        ];
+      });
+      history.pop();
+      expect(intakeStep(emptyItinerary(), history.slice(0, -2), "ok")).toBe("budget");
+      expect(intakeStep(emptyItinerary(), history, "ok")).toBeNull();
     }
   });
 });

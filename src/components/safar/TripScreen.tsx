@@ -273,7 +273,7 @@ export function TripScreen({ tab, day }: { tab: TripTab; day: number | null }) {
       <div className="pt-10 text-center">
         <h1 className="font-display text-3xl font-bold">No trip yet</h1>
         <p className="mt-3 text-muted-foreground">
-          Ask Safar to plan a trip and your itinerary will appear here.
+          Ask Saarthi to plan a trip and your itinerary will appear here.
         </p>
         <Link
           to="/"
@@ -347,7 +347,7 @@ export function TripScreen({ tab, day }: { tab: TripTab; day: number | null }) {
           <div className={card}>
             <h2 className="text-lg font-bold">Nothing booked</h2>
             <p className="mt-2 text-sm text-muted-foreground">
-              Safar plans the trip but doesn't make bookings, so there is nothing to show here.
+              Saarthi plans the trip but doesn't make bookings, so there is nothing to show here.
             </p>
           </div>
         ) : null}

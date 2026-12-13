@@ -46,7 +46,7 @@ Common findings:
 - Component defined inside a component: move it to module level.
 - File over 600 lines: move a component, hook or helper into its own file.
 
-## Safar architecture
+## Saarthi architecture
 
 - `src/lib/planner/itinerary.ts` defines the single itinerary object and validates/applyPatch operations atomically, preserving IDs and unscheduled spots. Why: small spoken changes must not replace the whole plan.
 - The UI lives in `src/components/planner`; `PlannerProvider` owns the open trip, chat, Undo snapshot and affected-card IDs. Why: chat and itinerary must update together. `/` is Plan (the conversation), `/itineraries` and `/my-trips` list trips through `TripLibrary`, split by `tripStatus` in `bookings.ts` (anything paid means My Trips), `/companion` is help, `/trip` is the open trip with URL day filters and a legacy booking view, `/assistant` redirects to `/`. `BottomNav` and the header's `YouSheet` are the only navigation chrome; fixed bars sit above the nav.
@@ -57,8 +57,9 @@ Common findings:
 - `src/lib/planner/bookings.ts` owns demo offers, totals and confirmation; offers live in `itinerary.bookings` and change only through the `set_bookings` operation from the UI, never from model patches. The model may only propose offers or name IDs to open at checkout. Why: checkout is a simulation and a model reply must never mark anything paid.
 - The places catalogue is optional photo enrichment, not a restriction on model output. Search sources and unavailable search state must be visible. Why: the owner now permits any place in India but unverified details must stay honest.
 - `src/lib/planner/concierge.ts` derives the concierge card for a stage from the itinerary, its dates and kept bookings, with its own fixed strings per language; no model call and nothing stored. Help buttons send an ordinary chat turn. Why: advice must appear instantly and stay in step with the plan.
-- Initial trip intake uses `src/lib/planner/intake.ts` before model planning, checking user messages for timing and budget and asking only one missing detail. Why: an initial request must not silently become a guessed plan.
-- Intake questions for every language live in one table in `intake.ts`; `questionStep` recognises them, and any reply to one counts as its answer. Why: per-language answer patterns looped in languages they did not cover.
+- Trip intake (`intake.ts`) runs before model planning, asking one missing detail a turn in `intakeSteps` order from one all-language table; any reply to a question counts as its answer; tap answers are in `intake-chips.ts`. Why: no guessed plans, and per-language answer patterns looped.
+- A new trip's chat starts with the destination question; `advise` in `turn.server.ts` only prefixes an estimate to a fixed question. Why: intake must work without the model.
+- `preference.ts` gives the opening language (You, else phone); the open trip's language wins. `cities.ts` finds the nearest big city offline. Why: nothing external runs before the first message.
 
 - Plan renders chat and one trip summary only; travel suggestions belong in the itinerary overview, and the trip has one day-navigation row with a booking action, not nested section tabs. Why: planning must stay conversational without hiding existing demo checkout.
 - `src/lib/planner/threads.ts` archives the conversation being left; `newTrip` and `openTrip` both go through `reset`, and Plan's `RecentChats` merges those session threads with saved trips. Why: a new trip must never build on another trip's chat.

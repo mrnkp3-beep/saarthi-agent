@@ -5,16 +5,16 @@ import { Composer } from "@/components/planner/Composer";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Plan a trip — Safar" },
+      { title: "Plan a trip — Saarthi" },
       {
         name: "description",
         content:
           "Speak or type in your language and plan a trip anywhere in India, one question at a time.",
       },
-      { property: "og:title", content: "Plan a trip — Safar" },
+      { property: "og:title", content: "Plan a trip — Saarthi" },
       {
         property: "og:description",
-        content: "Hold to speak, release to send. Safar plans with you in 11 Indian languages.",
+        content: "Hold to speak, release to send. Saarthi plans with you in 11 Indian languages.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

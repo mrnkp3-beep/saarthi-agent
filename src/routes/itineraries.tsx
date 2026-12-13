@@ -4,9 +4,9 @@ import { TripLibrary } from "@/components/planner/TripLibrary";
 export const Route = createFileRoute("/itineraries")({
   head: () => ({
     meta: [
-      { title: "Itineraries — Safar" },
+      { title: "Itineraries — Saarthi" },
       { name: "description", content: "Your saved trip plans in India: open one to see its days, transport and stays, and book any part of it." },
-      { property: "og:title", content: "Itineraries — Safar" },
+      { property: "og:title", content: "Itineraries — Saarthi" },
       { property: "og:description", content: "Your saved trip plans in India: open one to see its days, transport and stays, and book any part of it." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

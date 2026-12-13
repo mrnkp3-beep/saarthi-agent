@@ -4,9 +4,9 @@ import { Companion } from "@/components/planner/Companion";
 export const Route = createFileRoute("/companion")({
   head: () => ({
     meta: [
-      { title: "Companion — Safar" },
+      { title: "Companion — Saarthi" },
       { name: "description", content: "Advice for your journey and a helpline you can call, before, during and after a trip." },
-      { property: "og:title", content: "Companion — Safar" },
+      { property: "og:title", content: "Companion — Saarthi" },
       { property: "og:description", content: "Advice for your journey and a helpline you can call, before, during and after a trip." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

@@ -1,5 +1,5 @@
 // Kept one place per line on purpose (listed in .prettierignore).
-// The single source of truth for Safar. Every place, price, opening time and transport
+// The single source of truth for Saarthi. Every place, price, opening time and transport
 // option the app shows comes from this file and nowhere else.
 
 export const REGION_IDS = [

@@ -320,7 +320,7 @@ function Checkout({ offers, nights }: { offers: Offer[]; nights: number }) {
                   S
                 </span>
                 <SheetTitle className="flex items-center gap-1.5 text-base">
-                  Paying Safar
+                  Paying Saarthi
                   <BadgeCheck className="size-4 text-success" />
                 </SheetTitle>
                 <SheetDescription>{copy.checkout} · UPI</SheetDescription>

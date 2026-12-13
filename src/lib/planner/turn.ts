@@ -16,7 +16,7 @@ export async function requestTurn(
   speakOnly = false,
 ) {
   const payload = JSON.stringify({ itinerary, text: typeof text === "string" ? text : "", audioRequested, language, speakOnly,
-    history: history.filter((chat) => chat.role !== "notice").slice(-10).map((chat) => ({ role: chat.role, content: chat.text.slice(0, 4000) })) });
+    history: history.filter((chat) => chat.role !== "notice").slice(-24).map((chat) => ({ role: chat.role, content: chat.text.slice(0, 4000) })) });
   const form = new FormData();
   if (text instanceof Blob) { form.append("payload", payload); form.append("audio", text, text.type.includes("mp4") ? "voice.mp4" : "voice.webm"); }
   const response = await fetch("/api/turn", { method: "POST", ...(typeof text === "string" ? { headers: { "Content-Type": "application/json" } } : {}), body: typeof text === "string" ? payload : form, signal });

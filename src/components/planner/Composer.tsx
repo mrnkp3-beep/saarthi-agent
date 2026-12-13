@@ -95,7 +95,7 @@ export function Composer() {
             >
               <input
                 aria-label="Message"
-                placeholder="Message Safar…"
+                placeholder="Message Saarthi…"
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 className="h-14 w-full rounded-full border border-border bg-card px-5 text-base shadow-lift outline-hidden focus-visible:border-primary"

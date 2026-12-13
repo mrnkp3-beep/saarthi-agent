@@ -71,7 +71,7 @@ export function useVoice() {
         starting.current = false;
         held.current = false;
         setListening(false);
-        toast("Allow microphone access to speak to Safar.");
+        toast("Allow microphone access to speak to Saarthi.");
       });
   };
   const stop = () => {

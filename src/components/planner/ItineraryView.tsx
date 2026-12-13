@@ -50,12 +50,12 @@ export function ItineraryView({
     return compact ? null : (
       <div className={`${card} mt-8 text-center`}>
         <h1 className="font-display text-3xl">A trip starts with a conversation.</h1>
-        <p className="mt-3 text-muted-foreground">Tell Safar where you'd like to go.</p>
+        <p className="mt-3 text-muted-foreground">Tell Saarthi where you'd like to go.</p>
         <Link
           to="/"
           className="mt-5 inline-flex rounded-full bg-primary px-5 py-3 font-semibold text-primary-foreground"
         >
-          Ask Safar
+          Ask Saarthi
         </Link>
       </div>
     );
@@ -227,7 +227,7 @@ export function ItineraryView({
                         {item.title}
                       </span>
                     ))}
-                    {!entry.items.length && "No stops yet. Tell Safar what you'd like to add."}
+                    {!entry.items.length && "No stops yet. Tell Saarthi what you'd like to add."}
                   </p>
                   {!compact &&
                     entry.items.map((item) => (

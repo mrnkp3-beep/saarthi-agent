@@ -4,7 +4,7 @@ import { helpline, starterQuestions } from "@/lib/planner/support";
 import { ConciergeCard } from "./ConciergeCard";
 import { usePlanner } from "./PlannerProvider";
 
-/** Works with or without a trip: the helpline and Safar are always first. */
+/** Works with or without a trip: the helpline and Saarthi are always first. */
 export function Companion() {
   const planner = usePlanner();
   const navigate = useNavigate();
@@ -15,7 +15,7 @@ export function Companion() {
       <p className="mt-2 text-base leading-relaxed text-muted-foreground">
         {hasTrip
           ? `Help for ${planner.itinerary.title}, before, during and after the journey.`
-          : "Ask anything, even before you book. A person or Safar can help you decide."}
+          : "Ask anything, even before you book. A person or Saarthi can help you decide."}
       </p>
       <div className="mt-5 grid gap-3">
         <a
@@ -34,7 +34,7 @@ export function Companion() {
         >
           <Mic className="size-6 shrink-0 text-primary" />
           <span className="min-w-0">
-            <span className="block text-base font-semibold">Talk to Safar</span>
+            <span className="block text-base font-semibold">Talk to Saarthi</span>
             <span className="block text-sm text-muted-foreground">
               Speak or type in your language
             </span>

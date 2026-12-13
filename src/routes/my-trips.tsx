@@ -4,9 +4,9 @@ import { TripLibrary } from "@/components/planner/TripLibrary";
 export const Route = createFileRoute("/my-trips")({
   head: () => ({
     meta: [
-      { title: "My Trips — Safar" },
+      { title: "My Trips — Saarthi" },
       { name: "description", content: "Trips you have booked, fully or partly, with their passes and anything left to book." },
-      { property: "og:title", content: "My Trips — Safar" },
+      { property: "og:title", content: "My Trips — Saarthi" },
       { property: "og:description", content: "Trips you have booked, fully or partly, with their passes and anything left to book." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

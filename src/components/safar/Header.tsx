@@ -21,7 +21,7 @@ export function Header({ left }: { left?: ReactNode }) {
         <div className="flex justify-start">{left}</div>
         <div className="flex items-center gap-2">
           <SafarMark className="size-6" />
-          <span className="font-display text-xl font-semibold tracking-tight">Safar</span>
+          <span className="font-display text-xl font-semibold tracking-tight">Saarthi</span>
         </div>
         <div className="flex justify-end">
           <YouSheet />

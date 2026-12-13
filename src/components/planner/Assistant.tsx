@@ -1,13 +1,15 @@
 import { Link } from "@tanstack/react-router";
 import { Pause, Play, Plus, Sparkles } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { usePlanner } from "./PlannerProvider";
 import { RecentChats } from "./RecentChats";
 import { IntakeReply } from "./IntakeReply";
-import { questionStep } from "@/lib/planner/intake";
+import { intakeQuestion, questionStep } from "@/lib/planner/intake";
+import { IntakeChips } from "./IntakeChips";
 import { pitches } from "@/lib/planner/languages";
 import { useRotation } from "@/lib/planner/use-rotation";
 
-/** Safar's one introduction, shown in one language at a time. */
+/** Saarthi's one introduction, shown in one language at a time. */
 function Pitch() {
   const { index, playing, toggle } = useRotation(pitches.length, 4000);
   const pitch = pitches[index];
@@ -17,7 +19,7 @@ function Pitch() {
         key={pitch?.code}
         lang={pitch?.code === "od-IN" ? "or" : pitch?.code.slice(0, 2)}
         data-testid="pitch"
-        className={`min-h-32 text-lg leading-relaxed text-muted-foreground ${playing ? "ticker-fade" : ""}`}
+        className={`min-h-28 text-lg leading-relaxed text-muted-foreground ${playing ? "ticker-fade" : ""}`}
       >
         {pitch?.text}
       </p>
@@ -32,12 +34,40 @@ function Pitch() {
     </div>
   );
 }
+/** Saarthi speaks first: the destination question with tap answers, before anything is typed. */
+function Opening() {
+  const planner = usePlanner();
+  return (
+    <section
+      aria-label="Saarthi asks"
+      className="mt-5 rounded-2xl border border-primary/20 bg-card p-5 shadow-soft"
+    >
+      <p className="font-display text-2xl leading-snug font-semibold" data-testid="opening">
+        {intakeQuestion("destination", "", planner.language)}
+      </p>
+      {!planner.preferred && (
+        <p lang="hi" className="mt-1 text-lg text-muted-foreground">
+          {intakeQuestion("destination", "", "hi-IN")}
+        </p>
+      )}
+      <div className="mt-4">
+        <IntakeChips step="destination" />
+      </div>
+    </section>
+  );
+}
 export function Assistant() {
   const planner = usePlanner();
   const started = planner.chat.length > 0 || planner.itinerary.days.length > 0;
   const lastMessage = planner.chat.at(-1);
   const question = lastMessage?.role === "assistant" ? lastMessage.text : "";
   const intake = questionStep(question);
+  const end = useRef<HTMLDivElement>(null);
+  const count = planner.chat.length;
+  // Each new message brings the latest question and its tap answers into view above the message bar.
+  useEffect(() => {
+    if (count) end.current?.scrollIntoView({ block: "end" });
+  }, [count, planner.pending]);
   const meta = planner.user?.user_metadata;
   const saved: unknown = meta?.["full_name"] ?? meta?.["name"];
   const name = typeof saved === "string" ? (saved.trim().split(/\s+/)[0] ?? "") : "";
@@ -49,23 +79,14 @@ export function Assistant() {
             Hi {name || "there"},
           </h1>
           <Pitch />
+          <Opening />
           <RecentChats />
         </div>
       ) : (
         <div className="space-y-5 pt-5">
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-            <p className="truncate text-xs font-semibold tracking-[0.16em] text-primary uppercase">
-              Your conversation
-            </p>
-            <button
-              type="button"
-              onClick={planner.newTrip}
-              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-primary/30 bg-card px-4 text-sm font-semibold text-primary"
-            >
-              <Plus className="size-4" />
-              New trip
-            </button>
-          </div>
+          <p className="truncate text-xs font-semibold tracking-[0.16em] text-primary uppercase">
+            Your conversation
+          </p>
           {planner.chat.map((chat) => (
             <div key={chat.id} className={chat.role === "user" ? "flex justify-end" : ""}>
               <p
@@ -98,7 +119,7 @@ export function Assistant() {
             <div role="status" className="rounded-2xl bg-secondary/60 px-4 py-3">
               <p className="mb-1 flex items-center gap-2 text-xs text-primary">
                 <Sparkles className="size-3.5 animate-pulse" />
-                {planner.streaming ? "Safar is replying…" : "Thinking through your trip…"}
+                {planner.streaming ? "Saarthi is replying…" : "Thinking through your trip…"}
               </p>
               {planner.streaming && (
                 <p className="text-base leading-relaxed">{planner.streaming}</p>
@@ -129,6 +150,17 @@ export function Assistant() {
               </p>
             </div>
           )}
+          <div className="flex justify-center pt-1">
+            <button
+              type="button"
+              onClick={planner.newTrip}
+              className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-primary/30 bg-card px-5 text-sm font-semibold text-primary"
+            >
+              <Plus className="size-4" />
+              New trip
+            </button>
+          </div>
+          <div ref={end} className="scroll-mb-56" />
         </div>
       )}
     </>

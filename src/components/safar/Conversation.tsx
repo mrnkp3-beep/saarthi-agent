@@ -70,7 +70,7 @@ export function Conversation() {
       {pending ? (
         <li role="status" className="flex items-center gap-2 text-muted-foreground">
           <span className="size-2 animate-pulse rounded-full bg-primary" />
-          Safar is thinking…
+          Saarthi is thinking…
         </li>
       ) : null}
     </ol>
