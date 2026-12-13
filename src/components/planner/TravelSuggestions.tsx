@@ -1,11 +1,16 @@
 import { BedDouble, Lightbulb, MapPin, Plus, TrainFront } from "lucide-react";
 import { PLACES } from "@/data/places";
 import type { TurnResult } from "@/lib/planner/itinerary";
+import { InlineOffers } from "./InlineOffers";
 import { usePlanner } from "./PlannerProvider";
 
 export function TravelSuggestions({ result }: { result: TurnResult }) {
   const planner = usePlanner();
   const card = "rounded-2xl border border-border bg-card p-4 shadow-soft";
+  const bookable = (category: "transport" | "stay") =>
+    (planner.itinerary.bookings ?? []).filter(
+      (offer) => offer.category === category && offer.status !== "skipped",
+    );
   return (
     <>
       {result.highlights.length > 0 && (
@@ -117,6 +122,9 @@ export function TravelSuggestions({ result }: { result: TurnResult }) {
               </div>
             ))}
           </div>
+          <div className="mt-3 empty:hidden">
+            <InlineOffers offers={bookable("transport")} />
+          </div>
         </section>
       )}
       {!!result.stays.length && (
@@ -132,6 +140,9 @@ export function TravelSuggestions({ result }: { result: TurnResult }) {
                 <p className="mt-1 text-sm text-muted-foreground">{stay.reason}</p>
               </div>
             ))}
+            <div className="mt-3 empty:hidden">
+              <InlineOffers offers={bookable("stay")} />
+            </div>
             <button
               type="button"
               onClick={() =>

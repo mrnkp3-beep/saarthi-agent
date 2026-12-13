@@ -61,6 +61,8 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -99,6 +101,8 @@
   --accent-foreground: oklch(0.32 0.06 40);
   --destructive: oklch(0.55 0.2 27);
   --destructive-foreground: oklch(0.985 0.008 85);
+  --success: oklch(0.52 0.14 150);
+  --success-foreground: oklch(0.985 0.008 85);
   --border: oklch(0.895 0.016 80);
   --input: oklch(0.895 0.016 80);
   --ring: oklch(0.57 0.15 40);
@@ -200,6 +204,28 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .patch-card {
+    animation: none;
+  }
+}
+
+@keyframes tick-pop {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@utility tick-pop {
+  animation: tick-pop 0.45s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tick-pop {
     animation: none;
   }
 }

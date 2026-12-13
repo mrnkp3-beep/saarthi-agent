@@ -64,3 +64,5 @@ Common findings:
 - `src/lib/planner/threads.ts` archives the conversation being left; `newTrip` and `openTrip` both go through `reset`, and Plan's `RecentChats` merges those session threads with saved trips. Why: a new trip must never build on another trip's chat.
 - `/trip` takes its back link, bottom-tab highlight and `tab=bookings` view from `tripStatus`: anything paid shows `TripPasses` and returns to My Trips. Why: a booked trip must not read as an itinerary sub-page.
 - Copy that rotates on a timer uses `useRotation` with a visible pause button and the `ticker-fade` utility. Language and spoken-reply settings live only in `YouSheet`. Why: duplicate controls cluttered Plan.
+- `/trip` renders the one payment sheet (`TripCheckout`); other screens only set `checkoutIds`. Why: the success screen must survive the itinerary-to-passes switch.
+- `placeOffers` in `bookings.ts` alone decides where an offer shows in the day plan. Why: offers carry no item ID.

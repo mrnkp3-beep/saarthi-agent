@@ -55,3 +55,33 @@ export function tripStatus(offers: Offer[]): "planned" | "partly" | "booked" {
   if (!offers.some((offer) => offer.status === "demo_confirmed")) return "planned";
   return selectedOffers(offers).length ? "partly" : "booked";
 }
+const filler = new Set(["pass", "passes", "ticket", "tickets", "entry", "booking", "visit", "tour", "with", "from", "demo"]);
+const keywords = (text: string) =>
+  text.toLowerCase().split(/[^\p{L}]+/u).filter((word) => word.length >= 4 && !filler.has(word));
+/** Where each offer shows in the day plan: an activity beside the stop it names, everything else on the first day. Keys are item or day IDs. */
+export function placeOffers(
+  days: { id: string; items: { id: string; title: string }[] }[],
+  offers: Offer[],
+): Record<string, Offer[]> {
+  const placed: Record<string, Offer[]> = {};
+  const first = days[0]?.id;
+  if (!first) return placed;
+  for (const offer of offers) {
+    if (offer.status === "skipped") continue;
+    let key = first;
+    if (offer.category === "activity") {
+      const wanted = new Set(keywords(offer.title));
+      let best = 0;
+      for (const day of days)
+        for (const item of day.items) {
+          const score = keywords(item.title).filter((word) => wanted.has(word)).length;
+          if (score > best) {
+            best = score;
+            key = item.id;
+          }
+        }
+    }
+    (placed[key] ??= []).push(offer);
+  }
+  return placed;
+}

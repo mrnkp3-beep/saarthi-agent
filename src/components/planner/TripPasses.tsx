@@ -8,14 +8,14 @@ import {
   type Offer,
 } from "@/lib/planner/bookings";
 import { bookingCopy } from "@/lib/planner/languages";
-import { Checkout, rupees, setOfferStatus } from "./BookingPanel";
+import { rupees, setOfferStatus } from "./BookingPanel";
 import { DemoQr } from "./DemoQr";
 import { usePlanner } from "./PlannerProvider";
 
 /** What My Trips opens: passes for what is paid first, then what is still left to book. */
 export function TripPasses() {
   const planner = usePlanner();
-  const { itinerary, checkoutIds, setCheckoutIds } = planner;
+  const { itinerary, setCheckoutIds } = planner;
   const copy = bookingCopy(planner.language);
   const offers = itinerary.bookings ?? [];
   const nights = Math.max(1, itinerary.days.length - 1);
@@ -155,13 +155,6 @@ export function TripPasses() {
         View day-by-day plan
         <ArrowRight className="size-4" />
       </Link>
-      <Checkout
-        key={checkoutIds.join(",")}
-        offers={offers.filter(
-          (offer) => checkoutIds.includes(offer.id) && offer.status === "selected",
-        )}
-        nights={nights}
-      />
     </section>
   );
 }

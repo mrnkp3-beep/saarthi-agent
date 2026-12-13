@@ -1,4 +1,14 @@
-import { BedDouble, BusFront, Check, Sparkles, Ticket, Volume2 } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import {
+  BadgeCheck,
+  BedDouble,
+  BusFront,
+  Check,
+  Lock,
+  Sparkles,
+  Ticket,
+  Volume2,
+} from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -50,7 +60,7 @@ export function setOfferStatus(
 
 export function BookingPanel() {
   const planner = usePlanner();
-  const { itinerary, checkoutIds, setCheckoutIds } = planner;
+  const { itinerary, setCheckoutIds } = planner;
   const copy = bookingCopy(planner.language);
   const offers = itinerary.bookings ?? [];
   const nights = Math.max(1, itinerary.days.length - 1);
@@ -123,13 +133,6 @@ export function BookingPanel() {
           </button>
         </div>
       )}
-      <Checkout
-        key={checkoutIds.join(",")}
-        offers={offers.filter(
-          (offer) => checkoutIds.includes(offer.id) && offer.status === "selected",
-        )}
-        nights={nights}
-      />
     </section>
   );
 }
@@ -211,32 +214,51 @@ function OfferCard({
   );
 }
 
-export function Checkout({ offers, nights }: { offers: Offer[]; nights: number }) {
+/** The one payment sheet for the open trip; the trip page renders it once so it survives a view change. */
+export function TripCheckout() {
+  const { itinerary, checkoutIds } = usePlanner();
+  return (
+    <Checkout
+      key={checkoutIds.join(",")}
+      offers={(itinerary.bookings ?? []).filter(
+        (offer) => checkoutIds.includes(offer.id) && offer.status === "selected",
+      )}
+      nights={Math.max(1, itinerary.days.length - 1)}
+    />
+  );
+}
+
+const upiApps = ["PhonePe", "GPay", "Paytm", "BHIM"];
+const field = "mt-1 w-full rounded-xl border border-border bg-background px-4 py-3 text-base";
+
+function Checkout({ offers, nights }: { offers: Offer[]; nights: number }) {
   const planner = usePlanner();
   const { itinerary } = planner;
   const copy = bookingCopy(planner.language);
   const [name, setName] = useState("");
   const [preferences, setPreferences] = useState("");
+  const [done, setDone] = useState<{ total: number; reference: string; titles: string[] } | null>(
+    null,
+  );
   const ids = offers.map((offer) => offer.id);
   const total = offers.reduce(
     (sum, offer) => sum + offerTotal(offer, itinerary.travellers, nights),
     0,
   );
-  const payload = demoQrPayload(ids, total);
+  const close = () => planner.setCheckoutIds([]);
   const confirm = () => {
     try {
-      const next = confirmDemo(
-        itinerary.bookings ?? [],
-        ids,
-        crypto.randomUUID().slice(0, 6).toUpperCase(),
-        name,
-        preferences,
-      );
+      const reference = crypto.randomUUID().slice(0, 6).toUpperCase();
+      const next = confirmDemo(itinerary.bookings ?? [], ids, reference, name, preferences);
+      setDone({
+        total,
+        reference: `DEMO-${reference}`,
+        titles: offers.map((offer) => offer.title),
+      });
       planner.change(
         [{ op: "set_bookings", bookings: next }],
         `${copy.confirmed}: ${offers.map((offer) => offer.title).join(", ")}`,
       );
-      planner.setCheckoutIds([]);
       if (planner.audioEnabled) planner.readAloud(copy.confirmed);
     } catch (error) {
       toast(error instanceof Error ? error.message : "Please try again.");
@@ -244,81 +266,158 @@ export function Checkout({ offers, nights }: { offers: Offer[]; nights: number }
   };
   return (
     <Sheet
-      open={ids.length > 0}
+      open={ids.length > 0 || done !== null}
       onOpenChange={(value) => {
-        if (!value) planner.setCheckoutIds([]);
+        if (!value) close();
       }}
     >
       <SheetContent
         side="bottom"
-        className="mx-auto max-h-[92vh] max-w-2xl overflow-y-auto rounded-t-3xl"
+        className="mx-auto flex max-h-[92vh] max-w-2xl flex-col gap-0 rounded-t-3xl p-0"
       >
-        <SheetHeader>
-          <SheetTitle className="font-display text-2xl">{copy.checkout} · UPI</SheetTitle>
-          <SheetDescription>{copy.disclaimer}</SheetDescription>
-        </SheetHeader>
-        <ul className="mt-4 space-y-2 text-sm">
-          {offers.map((offer) => (
-            <li key={offer.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3">
-              <span>{offer.title}</span>
-              <span className="font-medium">
-                {rupees(offerTotal(offer, itinerary.travellers, nights))}
-              </span>
-            </li>
-          ))}
-          <li className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 border-t border-border pt-2 font-semibold">
-            <span>{copy.total}</span>
-            <span data-testid="checkout-total">{rupees(total)}</span>
-          </li>
-        </ul>
-        <div className="mt-4 flex flex-col items-center rounded-2xl border border-border bg-card p-4">
-          {ids.length > 0 && (
-            <DemoQr payload={payload} size={180} alt="Demo QR code. It cannot take a payment." />
-          )}
-          <p className="mt-2 text-center text-xs font-semibold tracking-wide text-primary uppercase">
-            Demo · not payable
-          </p>
-        </div>
-        <label htmlFor="traveller-name" className="mt-4 block text-sm font-medium">
-          {copy.name}
-        </label>
-        <input
-          id="traveller-name"
-          value={name}
-          maxLength={100}
-          onChange={(event) => setName(event.target.value)}
-          className="mt-1 w-full rounded-xl border border-border bg-background px-4 py-3 text-base"
-        />
-        <label htmlFor="traveller-preferences" className="mt-3 block text-sm font-medium">
-          {copy.preferences}
-        </label>
-        <input
-          id="traveller-preferences"
-          value={preferences}
-          maxLength={500}
-          onChange={(event) => setPreferences(event.target.value)}
-          className="mt-1 w-full rounded-xl border border-border bg-background px-4 py-3 text-base"
-        />
-        <div className="mt-5 flex gap-2">
-          <button
-            type="button"
-            onClick={confirm}
-            disabled={!name.trim()}
-            className="flex-1 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-40"
+        {done ? (
+          <div
+            data-testid="payment-success"
+            className="overflow-y-auto px-5 pt-10 pb-6 text-center"
           >
-            {copy.confirm}
-          </button>
-          <button
-            type="button"
-            aria-label={copy.listen}
-            onClick={() =>
-              planner.readAloud(`${copy.checkout}. ${copy.total} ${total}. ${copy.disclaimer}`)
-            }
-            className="inline-flex size-12 shrink-0 items-center justify-center rounded-full border border-border hover:bg-secondary"
-          >
-            <Volume2 className="size-4" />
-          </button>
-        </div>
+            <span className="tick-pop mx-auto flex size-20 items-center justify-center rounded-full bg-success text-success-foreground">
+              <Check className="size-10" strokeWidth={3} />
+            </span>
+            <SheetTitle className="mt-4 text-xl">{copy.confirmed}</SheetTitle>
+            <p className="mt-1 text-4xl font-bold tabular-nums">{rupees(done.total)}</p>
+            <SheetDescription className="mt-2">{copy.disclaimer}</SheetDescription>
+            <dl className="mt-5 space-y-3 rounded-2xl border border-border bg-card p-4 text-left text-sm">
+              <div>
+                <dt className="text-xs text-muted-foreground">Booking reference</dt>
+                <dd className="font-mono font-semibold">{done.reference}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Paid for</dt>
+                <dd className="font-semibold">{done.titles.join(", ")}</dd>
+              </div>
+            </dl>
+            <Link
+              to="/trip"
+              search={{ tab: "bookings" }}
+              onClick={close}
+              className="mt-5 flex min-h-13 items-center justify-center rounded-full bg-primary px-5 text-base font-semibold text-primary-foreground"
+            >
+              {copy.passes}
+            </Link>
+            <button
+              type="button"
+              onClick={close}
+              className="mt-2 min-h-12 w-full rounded-full px-5 text-sm font-semibold text-primary"
+            >
+              {copy.close}
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="overflow-y-auto px-5 pt-6 pb-4">
+              <SheetHeader className="items-center space-y-1 text-center sm:text-center">
+                <span className="flex size-12 items-center justify-center rounded-full bg-primary font-display text-xl font-semibold text-primary-foreground">
+                  S
+                </span>
+                <SheetTitle className="flex items-center gap-1.5 text-base">
+                  Paying Safar
+                  <BadgeCheck className="size-4 text-success" />
+                </SheetTitle>
+                <SheetDescription>{copy.checkout} · UPI</SheetDescription>
+              </SheetHeader>
+              <p
+                data-testid="checkout-total"
+                className="mt-3 text-center text-5xl font-bold tabular-nums"
+              >
+                {rupees(total)}
+              </p>
+              <ul className="mt-4 space-y-2 rounded-2xl border border-border bg-card p-4 text-sm">
+                {offers.map((offer) => (
+                  <li key={offer.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3">
+                    <span>{offer.title}</span>
+                    <span className="font-medium">
+                      {rupees(offerTotal(offer, itinerary.travellers, nights))}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-3 flex flex-col items-center rounded-2xl border border-border bg-card p-4">
+                <p className="text-sm font-semibold">UPI QR</p>
+                <div className="mt-3">
+                  {ids.length > 0 && (
+                    <DemoQr
+                      payload={demoQrPayload(ids, total)}
+                      size={168}
+                      alt="Demo QR code. It cannot take a payment."
+                    />
+                  )}
+                </div>
+                <ul className="mt-3 flex flex-wrap justify-center gap-2">
+                  {upiApps.map((app) => (
+                    <li
+                      key={app}
+                      className="rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-muted-foreground"
+                    >
+                      {app}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-3 text-center text-xs font-semibold tracking-wide text-primary uppercase">
+                  Demo · not payable
+                </p>
+              </div>
+              <label htmlFor="traveller-name" className="mt-4 block text-sm font-medium">
+                {copy.name}
+              </label>
+              <input
+                id="traveller-name"
+                value={name}
+                maxLength={100}
+                autoComplete="name"
+                onChange={(event) => setName(event.target.value)}
+                className={field}
+              />
+              <label htmlFor="traveller-preferences" className="mt-3 block text-sm font-medium">
+                {copy.preferences}
+              </label>
+              <input
+                id="traveller-preferences"
+                value={preferences}
+                maxLength={500}
+                onChange={(event) => setPreferences(event.target.value)}
+                className={field}
+              />
+            </div>
+            <div className="safe-bottom border-t border-border bg-card px-5 pt-3">
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={confirm}
+                  disabled={!name.trim()}
+                  className="min-h-14 flex-1 rounded-full bg-primary px-5 text-base font-bold tracking-wide text-primary-foreground uppercase disabled:opacity-40"
+                >
+                  {copy.pay} {rupees(total)}
+                </button>
+                <button
+                  type="button"
+                  aria-label={copy.listen}
+                  onClick={() =>
+                    planner.readAloud(
+                      `${copy.checkout}. ${copy.total} ${total}. ${copy.disclaimer}`,
+                    )
+                  }
+                  className="inline-flex size-14 shrink-0 items-center justify-center rounded-full border border-border hover:bg-secondary"
+                >
+                  <Volume2 className="size-5" />
+                </button>
+              </div>
+              <p className="mt-2 flex items-start justify-center gap-1.5 text-center text-xs text-muted-foreground">
+                <Lock className="mt-0.5 size-3.5 shrink-0" />
+                {copy.disclaimer}
+              </p>
+            </div>
+          </>
+        )}
       </SheetContent>
     </Sheet>
   );

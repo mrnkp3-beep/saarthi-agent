@@ -1,9 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, CalendarDays, Check, Pencil, Plus, Users, Undo2, Circle } from "lucide-react";
 import { useState } from "react";
+import { placeOffers } from "@/lib/planner/bookings";
 import { roomCount } from "@/lib/planner/itinerary";
 import { usePlanner } from "./PlannerProvider";
 import { BookingPanel } from "./BookingPanel";
+import { BundleBar, InlineOffers } from "./InlineOffers";
 import { TravelSuggestions } from "./TravelSuggestions";
 
 export function ChangeSummary() {
@@ -43,6 +45,7 @@ export function ItineraryView({
   const [editing, setEditing] = useState(false);
   const [dateOpen, setDateOpen] = useState(false);
   const card = "rounded-2xl border border-border bg-card p-5 shadow-soft";
+  const placed = compact ? {} : placeOffers(itinerary.days, itinerary.bookings ?? []);
   if (!itinerary.days.length)
     return compact ? null : (
       <div className={`${card} mt-8 text-center`}>
@@ -193,6 +196,7 @@ export function ItineraryView({
         </div>
       ) : (
         <div className="space-y-3">
+          {!compact && !day && <BundleBar />}
           {tab !== "ideas" &&
             itinerary.days
               .filter((entry) => !day || compact || entry.index === day)
@@ -244,8 +248,14 @@ export function ItineraryView({
                             <p className="mt-1 text-sm text-muted-foreground">{item.note}</p>
                           )}
                         </div>
+                        <div className="col-span-2 empty:hidden">
+                          <InlineOffers offers={placed[item.id] ?? []} />
+                        </div>
                       </div>
                     ))}
+                  <div className="mt-4 border-t border-border pt-3 empty:hidden">
+                    <InlineOffers offers={placed[entry.id] ?? []} />
+                  </div>
                 </article>
               ))}
           {itinerary.toBePlanned.length > 0 && (

@@ -1,86 +1,160 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowRight, LifeBuoy, Ticket } from "lucide-react";
+import { ArrowRight, ChevronRight, LifeBuoy, Plus, Ticket } from "lucide-react";
 import { Suspense } from "react";
 import { toast } from "sonner";
-import { selectedOffers, tripStatus } from "@/lib/planner/bookings";
+import { bundleTotal, selectedOffers, tripStatus } from "@/lib/planner/bookings";
 import type { Itinerary } from "@/lib/planner/itinerary";
 import { listTrips } from "@/lib/planner/trips.functions";
+import { rupees } from "./BookingPanel";
 import { usePlanner } from "./PlannerProvider";
 
-const inSection = (itinerary: Itinerary, booked: boolean) =>
-  (tripStatus(itinerary.bookings ?? []) !== "planned") === booked;
+type Entry = { key: string; itinerary: Itinerary; note: string; activate: () => void };
+type Target = "trip" | "passes" | "pay" | "help";
 
-/** Itineraries lists plans with nothing paid; My Trips lists trips with anything paid. */
+const isBooked = (itinerary: Itinerary) => tripStatus(itinerary.bookings ?? []) !== "planned";
+const facts = (itinerary: Itinerary) =>
+  `${itinerary.days.length} days · ${itinerary.travellers} travellers${itinerary.startDate ? ` · ${itinerary.startDate}` : ""}`;
+
+/** Itineraries lists plans with nothing paid, plus a short look at booked trips; My Trips lists trips with anything paid. */
 export function TripLibrary({ booked }: { booked: boolean }) {
   const planner = usePlanner();
-  const navigate = useNavigate();
-  const showOpen = planner.itinerary.days.length > 0 && inSection(planner.itinerary, booked);
-  const go = (help: boolean) => {
-    const done = help
-      ? navigate({ to: "/companion" })
-      : navigate({ to: "/trip", search: booked ? { tab: "bookings" } : {} });
-    done.catch(() => toast("Couldn't open that trip."));
-  };
+  const current: Entry[] = planner.itinerary.days.length
+    ? [
+        {
+          key: "open",
+          itinerary: planner.itinerary,
+          note: planner.user ? "" : "Not saved yet. Sign in from You to keep it.",
+          activate: () => {},
+        },
+      ]
+    : [];
+  if (!planner.user) return <Sections booked={booked} entries={current} />;
   return (
-    <div className="space-y-3">
-      {showOpen && (
-        <TripCard
-          itinerary={planner.itinerary}
-          booked={booked}
-          note={planner.user ? "" : "Not saved yet. Sign in from You to keep it."}
-          onOpen={go}
-        />
-      )}
-      {planner.user ? (
-        <Suspense
-          fallback={
-            <p role="status" className="text-sm text-muted-foreground">
-              Opening your trips…
-            </p>
-          }
-        >
-          <SavedTrips booked={booked} showOpen={showOpen} onOpen={go} />
-        </Suspense>
-      ) : (
-        !showOpen && <Empty booked={booked} />
-      )}
-    </div>
+    <Suspense
+      fallback={
+        <p role="status" className="text-sm text-muted-foreground">
+          Opening your trips…
+        </p>
+      }
+    >
+      <SavedTrips booked={booked} current={current} />
+    </Suspense>
   );
 }
 
-function SavedTrips({
-  booked,
-  showOpen,
-  onOpen,
-}: {
-  booked: boolean;
-  showOpen: boolean;
-  onOpen: (help: boolean) => void;
-}) {
+function SavedTrips({ booked, current }: { booked: boolean; current: Entry[] }) {
   const planner = usePlanner();
   const list = useServerFn(listTrips);
   const { data } = useSuspenseQuery({
     queryKey: ["trips", planner.user?.id],
     queryFn: () => list(),
   });
-  const trips = data.filter(
-    (trip) => trip.id !== planner.tripId && inSection(trip.itinerary, booked),
+  const saved = data
+    .filter((trip) => trip.id !== planner.tripId)
+    .map((trip) => ({
+      key: trip.id,
+      itinerary: trip.itinerary,
+      note: "",
+      activate: () => planner.openTrip(trip),
+    }));
+  return <Sections booked={booked} entries={[...current, ...saved]} />;
+}
+
+function Sections({ booked, entries }: { booked: boolean; entries: Entry[] }) {
+  const planner = usePlanner();
+  const navigate = useNavigate();
+  const go = (entry: Entry, target: Target) => {
+    entry.activate();
+    if (target === "pay")
+      planner.setCheckoutIds(
+        selectedOffers(entry.itinerary.bookings ?? []).map((offer) => offer.id),
+      );
+    const done =
+      target === "help"
+        ? navigate({ to: "/companion" })
+        : navigate({ to: "/trip", search: target === "passes" ? { tab: "bookings" } : {} });
+    done.catch(() => toast("Couldn't open that trip."));
+  };
+  const mine = entries.filter((entry) => isBooked(entry.itinerary) === booked);
+  const moved = booked ? [] : entries.filter((entry) => isBooked(entry.itinerary)).slice(0, 2);
+  return (
+    <div className="space-y-8">
+      <section aria-label={booked ? "Booked trips" : "Ready to book"} className="space-y-3">
+        {!booked && mine.length > 0 && (
+          <h2 className="font-display text-2xl font-semibold">Ready to book</h2>
+        )}
+        {mine.map((entry) => (
+          <TripCard
+            key={entry.key}
+            itinerary={entry.itinerary}
+            booked={booked}
+            note={entry.note}
+            onOpen={(target) => go(entry, target)}
+          />
+        ))}
+        {!mine.length && <Empty booked={booked} />}
+        {!booked && mine.length > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              planner.newTrip();
+              navigate({ to: "/" }).catch(() => toast("Couldn't open Plan."));
+            }}
+            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-dashed border-primary/40 px-5 text-sm font-semibold text-primary"
+          >
+            <Plus className="size-4" />
+            Plan another trip
+          </button>
+        )}
+      </section>
+      {moved.length > 0 && (
+        <section aria-label="Booked, in My Trips">
+          <h2 className="font-display text-2xl font-semibold">Booked</h2>
+          <p className="mt-1 mb-3 text-sm text-muted-foreground">
+            Paid trips move to My Trips with their passes.
+          </p>
+          <ul className="divide-y divide-border rounded-2xl border border-border bg-card shadow-soft">
+            {moved.map((entry) => {
+              const left = selectedOffers(entry.itinerary.bookings ?? []).length;
+              return (
+                <li key={entry.key}>
+                  <button
+                    type="button"
+                    data-testid="booked-row"
+                    onClick={() => go(entry, "passes")}
+                    className="grid min-h-16 w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 text-left"
+                  >
+                    <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-primary">
+                      <Ticket className="size-5" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block truncate text-base font-semibold">
+                        {entry.itinerary.title}
+                      </span>
+                      <span className="block truncate text-xs text-muted-foreground">
+                        {left ? `Partly booked · ${left} left to book` : "Fully booked"}
+                        {entry.itinerary.startDate ? ` · ${entry.itinerary.startDate}` : ""}
+                      </span>
+                    </span>
+                    <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <Link
+            to="/my-trips"
+            className="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-primary/30 px-5 text-sm font-semibold text-primary"
+          >
+            See all in My Trips
+            <ArrowRight className="size-4" />
+          </Link>
+        </section>
+      )}
+    </div>
   );
-  if (!trips.length) return showOpen ? null : <Empty booked={booked} />;
-  return trips.map((trip) => (
-    <TripCard
-      key={trip.id}
-      itinerary={trip.itinerary}
-      booked={booked}
-      note=""
-      onOpen={(help) => {
-        planner.openTrip(trip);
-        onOpen(help);
-      }}
-    />
-  ));
 }
 
 function TripCard({
@@ -92,11 +166,14 @@ function TripCard({
   itinerary: Itinerary;
   booked: boolean;
   note: string;
-  onOpen: (help: boolean) => void;
+  onOpen: (target: Target) => void;
 }) {
   const offers = itinerary.bookings ?? [];
   const passes = offers.filter((offer) => offer.status === "demo_confirmed");
   const left = selectedOffers(offers).length;
+  const total = bundleTotal(offers, itinerary.travellers, Math.max(1, itinerary.days.length - 1));
+  const outline =
+    "inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-primary/30 px-5 text-sm font-semibold text-primary";
   return (
     <article
       data-testid="trip-card"
@@ -107,11 +184,8 @@ function TripCard({
           {left ? `Partly booked · ${left} left to book` : "Fully booked"}
         </p>
       )}
-      <h2 className="font-display text-2xl font-semibold">{itinerary.title}</h2>
-      <p className="mt-1 text-sm text-muted-foreground">
-        {itinerary.days.length} days · {itinerary.travellers} travellers
-        {itinerary.startDate ? ` · ${itinerary.startDate}` : ""}
-      </p>
+      <h3 className="font-display text-2xl font-semibold">{itinerary.title}</h3>
+      <p className="mt-1 text-sm text-muted-foreground">{facts(itinerary)}</p>
       {note && <p className="mt-1 text-xs text-muted-foreground">{note}</p>}
       {passes.length > 0 && (
         <ul className="mt-4 space-y-2">
@@ -134,18 +208,19 @@ function TripCard({
       <div className="mt-4 grid gap-2">
         <button
           type="button"
-          onClick={() => onOpen(false)}
+          onClick={() => onOpen(booked ? "passes" : "trip")}
           className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground"
         >
           {!booked ? "Open itinerary" : left ? "Finish booking" : "Open trip"}
           <ArrowRight className="size-4" />
         </button>
+        {!booked && left > 0 && (
+          <button type="button" onClick={() => onOpen("pay")} className={outline}>
+            Pay for whole trip · {rupees(total)}
+          </button>
+        )}
         {booked && (
-          <button
-            type="button"
-            onClick={() => onOpen(true)}
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-primary/30 px-5 text-sm font-semibold text-primary"
-          >
+          <button type="button" onClick={() => onOpen("help")} className={outline}>
             <LifeBuoy className="size-4" />
             Get help for this trip
           </button>

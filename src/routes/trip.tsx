@@ -2,6 +2,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { ChevronLeft, Check } from "lucide-react";
 import { z } from "zod";
 import { Header, headerButton } from "@/components/safar/Header";
+import { TripCheckout } from "@/components/planner/BookingPanel";
 import { ItineraryView } from "@/components/planner/ItineraryView";
 import { usePlanner } from "@/components/planner/PlannerProvider";
 import { TripPasses } from "@/components/planner/TripPasses";
@@ -60,6 +61,7 @@ function TripPage() {
         ) : (
           <ItineraryView tab={tab === "bookings" ? tab : "itinerary"} day={day} />
         )}
+        <TripCheckout />
         {!planner.user && !!planner.itinerary.days.length && (
           <div className="mt-8">
             <EmailSignIn />

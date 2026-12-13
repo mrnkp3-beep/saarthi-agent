@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bundleTotal, confirmDemo, offerTotal, preselect, type Offer } from "@/lib/planner/bookings";
+import { bundleTotal, confirmDemo, offerTotal, placeOffers, preselect, type Offer } from "@/lib/planner/bookings";
 import { applyPatch, emptyItinerary } from "@/lib/planner/itinerary";
 import { intakeQuestion, intakeStep, questionStep } from "@/lib/planner/intake";
 import { detectLanguage, languages } from "@/lib/planner/languages";
@@ -15,6 +15,16 @@ const darshan = offer("darshan", "activity", 200, "traveller");
 const all = [bus, hotel, darshan];
 
 describe("Demo bookings", () => {
+  it("shows a paid activity beside its stop, and transport and stay on the first day", () => {
+    const days = [
+      { id: "d1", items: [{ id: "i1", title: "Arrive in Shirdi" }] },
+      { id: "d2", items: [{ id: "i2", title: "Sai Baba Samadhi Mandir darshan" }] },
+    ];
+    const pass = { ...darshan, title: "Sai Baba darshan pass" };
+    const placed = placeOffers(days, [bus, hotel, pass, { ...bus, id: "train", status: "skipped" }]);
+    expect(placed["i2"]?.map((entry) => entry.id)).toEqual(["darshan"]);
+    expect(placed["d1"]?.map((entry) => entry.id)).toEqual(["bus", "hotel"]);
+  });
   it("prices one item for the travellers and rooms on the trip", () => {
     expect(offerTotal(bus, 2, 2)).toBe(1700);
     expect(offerTotal(hotel, 2, 2)).toBe(3800);

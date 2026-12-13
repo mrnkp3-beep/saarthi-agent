@@ -8,9 +8,12 @@
 - [x] Plan landing: greeting, rotating introduction, recent chats, separate chat per trip with New trip
 - [x] WhatsApp-style message bar: hold to speak, slide to cancel, five-language hint; extra chips removed
 - [x] My Trips opens a trip on its passes (reference, demo QR, what is left to book) and goes back to My Trips
-- [ ] Book buttons on itinerary days and in travel suggestions, "Book all remaining"; WhatsApp button in Companion; home city in You — on the owner's go-ahead
+- [x] Pay buttons on itinerary days and in travel suggestions, one payment for everything left, PhonePe-style payment sheet with a success screen
+- [x] Itineraries: "Ready to book" plans with "Pay for whole trip", up to two booked trips linking to My Trips, "Plan another trip"
+- [ ] WhatsApp button in Companion; home city in You — on the owner's go-ahead
+- [ ] Pay buttons, success screen and Itineraries headings are partly English-only — translate on the owner's go-ahead
 - [ ] Chats without a plan yet, and guests' chats, last only for the visit — needs the owner's decision on saving them (sign-in is parked)
-- [ ] Parked by the owner: richer planning intake (travellers, budget advice), WhatsApp/PhonePe-style look, sign-in only when saving or paying
+- [ ] Parked by the owner: agent-led planning intake (travellers, reason for the trip, duration and budget advice), WhatsApp/PhonePe-style look, sign-in only when saving or paying
 - [x] Helpline call buttons dial the number the owner gave
 - [x] Trip storage (one row per trip) and email magic link sign-in
 - [x] Itinerary object and patch operations, with tests
