@@ -2,7 +2,9 @@ import { Check, LogOut, Mail, Phone, UserRound } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { cityNames } from "@/lib/planner/cities";
 import { languages } from "@/lib/planner/languages";
+import { saveHomeCity, useHomeCity } from "@/lib/planner/preference";
 import { helpline } from "@/lib/planner/support";
 import {
   Sheet,
@@ -96,6 +98,7 @@ export function EmailSignIn({
 export function YouSheet() {
   const planner = usePlanner();
   const [open, setOpen] = useState(false);
+  const home = useHomeCity();
   const row = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3";
   return (
     <>
@@ -134,6 +137,27 @@ export function YouSheet() {
                 {languages.map((entry) => (
                   <option key={entry.code} value={entry.code}>
                     {entry.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className={row}>
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold">Home city</span>
+                <span className="block text-xs text-muted-foreground">
+                  Offered first when Saarthi asks where you start from
+                </span>
+              </span>
+              <select
+                aria-label="Home city"
+                value={home}
+                onChange={(event) => saveHomeCity(event.target.value)}
+                className="min-h-11 max-w-40 rounded-xl border border-border bg-card px-3 text-sm"
+              >
+                <option value="">Not set</option>
+                {cityNames.map((city) => (
+                  <option key={city} value={city}>
+                    {city}
                   </option>
                 ))}
               </select>

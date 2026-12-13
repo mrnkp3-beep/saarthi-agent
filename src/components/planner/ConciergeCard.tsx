@@ -8,10 +8,18 @@ import {
   stages,
   type Stage,
 } from "@/lib/planner/concierge";
+import type { Itinerary } from "@/lib/planner/itinerary";
 import { bookingCopy } from "@/lib/planner/languages";
 import { usePlanner } from "./PlannerProvider";
 
-export function ConciergeCard() {
+/** Shows advice for the open trip, or for `trip` when Companion is helping with one kept on the phone or in the account. */
+export function ConciergeCard({
+  trip,
+  onAsk,
+}: {
+  trip?: Itinerary;
+  onAsk?: (prompt: string) => void;
+}) {
   const planner = usePlanner();
   const navigate = useNavigate();
   const [today, setToday] = useState("");
@@ -24,9 +32,10 @@ export function ConciergeCard() {
       `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`,
     );
   }, []);
-  const { itinerary } = planner;
+  const itinerary = trip ?? planner.itinerary;
+  const language = itinerary.language ?? planner.language;
   if (!itinerary.days.length) return null;
-  const copy = conciergeCopy(planner.language);
+  const copy = conciergeCopy(language);
   const stage = picked ?? currentStage(itinerary, today);
   const card = conciergeCard(itinerary, stage, today);
   const playing = listening && planner.speaking;
@@ -37,6 +46,10 @@ export function ConciergeCard() {
   };
   const ask = (prompt: string) => {
     setListening(false);
+    if (onAsk) {
+      onAsk(prompt);
+      return;
+    }
     planner.send(prompt);
     void navigate({ to: "/" });
   };
@@ -63,7 +76,7 @@ export function ConciergeCard() {
           className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground"
         >
           {playing ? <Square className="size-4" /> : <Volume2 className="size-5" />}
-          {bookingCopy(planner.language).listen}
+          {bookingCopy(language).listen}
         </button>
       </div>
       <div className="mt-4 grid gap-2">

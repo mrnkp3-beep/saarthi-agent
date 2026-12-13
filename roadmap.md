@@ -10,7 +10,8 @@
 - [x] My Trips opens a trip on its passes (reference, demo QR, what is left to book) and goes back to My Trips
 - [x] Pay buttons on itinerary days and in travel suggestions, one payment for everything left, PhonePe-style payment sheet with a success screen
 - [x] Itineraries: "Ready to book" plans with "Pay for whole trip", up to two booked trips linking to My Trips, "Plan another trip"
-- [ ] WhatsApp button in Companion; home city in You — on the owner's go-ahead
+- [x] WhatsApp button in Companion with the trip filled in; Home city in You, offered first in the starting-city question
+- [x] Companion remembers trips kept on the phone or in the account, with a trip chooser when there are several
 - [ ] Pay buttons, success screen and Itineraries headings are partly English-only — translate on the owner's go-ahead
 - [x] Guests' plans and paid trips are kept on the phone and move into the account on sign-in; sign-in prompts after a plan is ready and after paying
 - [ ] Chats without a plan yet still last only for the visit — on the owner's go-ahead
@@ -25,6 +26,6 @@
 - [x] POST /api/turn: Sarvam model, patches, streaming and spoken audio
 - [x] My Trips, Assistant (chat over plan, voice, undo) and Itinerary screens
 - [ ] Live Serper search — connection was declined; requires the owner's Serper connection
-- [ ] Signed-in save/reload check, including guest trips moving into the account after the email link — requires an account signed in in preview
+- [ ] Signed-in save/reload check, including guest trips moving into the account after the email link and Companion showing account trips — requires an account signed in in preview
 - [ ] Real microphone / audible phone check — requires the owner's phone and microphone permission
 - [ ] Recognise image — requires a separately agreed image-capable service; current voice/text service doesn't analyse photos

@@ -69,3 +69,5 @@ Common findings:
 - `placeOffers` alone decides where an offer shows in the day plan. Why: offers carry no item ID.
 - `guest.ts` keeps a guest's planned or paid trips on the device; sign-in uploads them; a cloud save is superseded only by the same trip. Why: paid trips vanished.
 - `EmailSignIn` is the only sign-in form.
+- `companionTrips` picks Companion's trip (open, else stored); a question for an unopened trip waits for `openTrip`. Why: Companion forgot trips.
+- Home city is device-only in `preference.ts`. Why: guests need it.

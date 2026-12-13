@@ -1,8 +1,9 @@
-import { LocateFixed } from "lucide-react";
+import { Home, LocateFixed } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { nearestCity } from "@/lib/planner/cities";
 import { intakeChips, locateLabel, type ChipStep } from "@/lib/planner/intake-chips";
+import { useHomeCity } from "@/lib/planner/preference";
 import { usePlanner } from "./PlannerProvider";
 
 const chip =
@@ -12,6 +13,9 @@ const chip =
 export function IntakeChips({ step }: { step: ChipStep }) {
   const planner = usePlanner();
   const [locating, setLocating] = useState(false);
+  const saved = useHomeCity();
+  // The home city chosen in You leads the starting-city answers.
+  const home = step === "origin" ? saved : "";
   const locate = () => {
     if (!("geolocation" in navigator)) {
       toast("This phone can't share its location. Please pick or type your city.");
@@ -43,7 +47,21 @@ export function IntakeChips({ step }: { step: ChipStep }) {
           {locateLabel(planner.language)}
         </button>
       )}
-      {intakeChips(step, planner.language).map((entry) => (
+      {home && (
+        <button
+          type="button"
+          data-testid="home-chip"
+          disabled={planner.pending}
+          onClick={() => planner.send(home)}
+          className={`${chip} border-primary/40 text-primary`}
+        >
+          <Home className="size-4" />
+          {home}
+        </button>
+      )}
+      {intakeChips(step, planner.language)
+        .filter((entry) => entry.label !== home)
+        .map((entry) => (
         <button
           key={entry.label}
           type="button"
@@ -54,7 +72,7 @@ export function IntakeChips({ step }: { step: ChipStep }) {
           {entry.icon && <span aria-hidden="true">{entry.icon}</span>}
           {entry.label}
         </button>
-      ))}
+        ))}
     </div>
   );
 }

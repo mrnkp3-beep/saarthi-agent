@@ -1,4 +1,7 @@
+import { tripStatus } from "./bookings";
+import type { Itinerary } from "./itinerary";
 import type { Language } from "./languages";
+import type { Thread } from "./threads";
 
 /** The helpline number the owner gave. */
 export const helpline = { label: "81223 57909", href: "tel:+918122357909" };
@@ -23,4 +26,26 @@ const questions: Partial<Record<Language, readonly string[]>> = {
 /** Questions people ask before they have a trip; other languages fall back to English. */
 export function starterQuestions(language: Language) {
   return questions[language] ?? english;
+}
+
+const booked = { planned: "not booked yet", partly: "partly booked", booked: "fully booked" } as const;
+/** Opens a WhatsApp chat with the helpline, already saying which trip the traveller needs help with. */
+export function whatsappLink(itinerary?: Itinerary): string {
+  let text = "Hi Saarthi team, I need help planning a trip.";
+  if (itinerary) {
+    const offers = itinerary.bookings ?? [];
+    const reference = offers.find((offer) => offer.status === "demo_confirmed")?.reference;
+    text = `Hi Saarthi team, I need help with my trip: ${itinerary.title} (${booked[tripStatus(offers)]}${reference ? `, ref ${reference}` : ""}).`;
+  }
+  return `https://wa.me/918122357909?text=${encodeURIComponent(text)}`;
+}
+
+/** Trips Companion can help with: the open one first, then those kept on the phone or in the account, once each. */
+export function companionTrips(open: Thread, stored: Thread[]): Thread[] {
+  const seen = new Set<string>();
+  return [open, ...stored].filter((trip) => {
+    if (!trip.id || seen.has(trip.id) || !trip.itinerary.days.length) return false;
+    seen.add(trip.id);
+    return true;
+  });
 }

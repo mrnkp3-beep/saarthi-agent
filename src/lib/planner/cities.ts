@@ -32,3 +32,6 @@ export function nearestCity(latitude: number, longitude: number): string {
   }
   return best;
 }
+
+/** Every city a traveller can pick as home, A to Z. */
+export const cityNames: readonly string[] = cities.map(([name]) => name).toSorted();
