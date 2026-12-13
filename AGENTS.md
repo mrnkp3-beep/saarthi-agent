@@ -59,7 +59,7 @@ Common findings:
 - `src/lib/planner/concierge.ts` derives the concierge card for a stage from the itinerary, its dates and kept bookings, with its own fixed strings per language; no model call and nothing stored. Help buttons send an ordinary chat turn. Why: advice must appear instantly and stay in step with the plan.
 - `intake.ts` runs before model planning, asking one missing detail a turn in `intakeSteps` order from one all-language table; any reply counts as the answer; tap answers are in `intake-chips.ts`. Why: no guessed plans; per-language patterns looped.
 - A new chat starts with the destination question; `advise` only prefixes an estimate. Why: intake must work without the model.
-- `preference.ts` gives the opening language (You, else phone); the open trip's language wins. `cities.ts` finds the nearest big city offline. Why: nothing external runs before the first message.
+- `preference.ts` gives the opening language (You, else phone); the open trip's wins. `cities.ts` finds the nearest city offline. Why: nothing external runs first.
 
 - Plan renders chat and one trip summary only; travel suggestions belong in the itinerary overview, and the trip has one day-navigation row with a booking action, not nested section tabs. Why: planning must stay conversational without hiding existing demo checkout.
 - `src/lib/planner/threads.ts` archives the conversation being left; `newTrip` and `openTrip` both go through `reset`, and Plan's `RecentChats` merges those session threads with saved trips. Why: a new trip must never build on another trip's chat.
