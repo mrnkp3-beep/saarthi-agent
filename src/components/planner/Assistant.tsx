@@ -18,6 +18,7 @@ import type { TurnResult } from "@/lib/planner/itinerary";
 import { usePlanner } from "./PlannerProvider";
 import { ItineraryView } from "./ItineraryView";
 import { MultilingualWelcome } from "./MultilingualWelcome";
+import { BookingPanel } from "./BookingPanel";
 import { IntakeReply } from "./IntakeReply";
 const prompts = [
   "A budget trip to Goa",
@@ -101,6 +102,7 @@ export function Assistant() {
                 }
               >
                 {chat.text}
+                {chat.role === "assistant" && <button type="button" aria-label="Read reply aloud" className="ml-2 text-xs font-semibold text-primary" onClick={() => planner.readAloud(chat.text)}>Listen</button>}
               </p>
             </div>
           ))}
@@ -117,6 +119,7 @@ export function Assistant() {
             </div>
           )}
           {planner.suggestions && <Suggestions result={planner.suggestions} />}
+          {planner.itinerary.days.length > 0 && <BookingPanel />}
           {planner.itinerary.days.length > 0 && (
             <>
               <div className="rounded-2xl border border-border bg-card p-5 shadow-soft">

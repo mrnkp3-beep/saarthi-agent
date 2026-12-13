@@ -13,6 +13,7 @@ import {
   type TurnResult,
 } from "@/lib/planner/itinerary";
 import { saveTrip } from "@/lib/planner/trips.functions";
+import { detectLanguage, type Language } from "@/lib/planner/languages";
 import { requestTurn } from "@/lib/planner/turn";
 
 type SavedTrip = { id: string; itinerary: Itinerary; chat: Chat[] };
@@ -29,7 +30,15 @@ type PlannerValue = {
   canUndo: boolean;
   saved: boolean;
   saving: boolean;
-  send: (text: string, voice?: boolean) => void;
+  send: (text: string | Blob, voice?: boolean) => void;
+  language: Language;
+  setLanguage: (language: Language) => void;
+  audioEnabled: boolean;
+  setAudioEnabled: (enabled: boolean) => void;
+  speaking: boolean;
+  readAloud: (text: string) => void;
+  checkoutIds: string[];
+  setCheckoutIds: (ids: string[]) => void;
   change: (patch: Operation[], summary: string) => void;
   undo: () => void;
   newTrip: () => void;
@@ -46,6 +55,10 @@ export function usePlanner() {
 }
 export function PlannerProvider({ children }: { children: ReactNode }) {
   const [itinerary, setItinerary] = useState<Itinerary>(emptyItinerary);
+  const [audioEnabled, setAudioEnabled] = useState(true);
+  const [speaking, setSpeaking] = useState(false);
+  const [checkoutIds, setCheckoutIds] = useState<string[]>([]);
+  const language = itinerary.language ?? "en-IN";
   const [tripId, setTripId] = useState("");
   const [chat, setChat] = useState<Chat[]>([]);
   const [user, setUser] = useState<User | null>(null);
@@ -112,16 +125,20 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
   }, [queryClient]);
   const stopSpeaking = () => {
     speechAllowed.current = false;
+    setSpeaking(false);
     audio.current?.pause();
     audio.current = null;
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
   };
-  const speak = (text: string, encoded: string | null) => {
+  const speak = (text: string, encoded: string | null, spokenLanguage: Language = language) => {
     if (!speechAllowed.current) return;
     const fallback = () => {
       if (speechAllowed.current && "speechSynthesis" in window) {
         const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = "en-IN";
+        utterance.lang = spokenLanguage;
+        utterance.onstart = () => setSpeaking(true);
+        utterance.onend = () => setSpeaking(false);
+        utterance.onerror = () => { setSpeaking(false); toast("Audio unavailable. Your text reply is still here."); };
         window.speechSynthesis.speak(utterance);
       }
     };
@@ -130,6 +147,8 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
       return;
     }
     audio.current = new Audio(`data:audio/wav;base64,${encoded}`);
+    audio.current.onplay = () => setSpeaking(true);
+    audio.current.onended = () => setSpeaking(false);
     audio.current.play().catch(fallback);
   };
   const persist = (next: Itinerary, messages: Chat[], id: string) => {
@@ -178,35 +197,49 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
       toast(error instanceof Error ? error.message : "That change couldn't be made.");
     }
   };
-  const send = (raw: string, voice = false) => {
-    const text = raw.trim();
-    if (!text) return;
+  const send = (raw: string | Blob, voice = false) => {
+    const text = typeof raw === "string" ? raw.trim() : raw;
+    if (typeof text === "string" && !text) return;
+    const wantsAudio = voice || audioEnabled;
     stopSpeaking();
-    speechAllowed.current = voice;
+    speechAllowed.current = wantsAudio;
     abort.current?.abort();
     generation.current += 1;
     const turn = generation.current;
     const controller = new AbortController();
     abort.current = controller;
-    const nextChat: Chat[] = [...chat, { id: crypto.randomUUID(), role: "user", text }];
+    const messageId = crypto.randomUUID();
+    const nextChat: Chat[] = [...chat, { id: messageId, role: "user", text: typeof text === "string" ? text : "Transcribing your voice…" }];
     const id = tripId || crypto.randomUUID();
     setTripId(id);
     setChat(nextChat);
     setPending(true);
     setStreaming("");
     let spoken = "";
+    let spokenLanguage = language;
     requestTurn(
       itinerary,
       text,
       chat,
-      voice,
+      wantsAudio,
       controller.signal,
       (reply) => {
         if (generation.current === turn) setStreaming(reply);
       },
       (result) => {
         if (generation.current !== turn) return;
-        const next = applyPatch(itinerary, result.patch);
+        let next = applyPatch(itinerary, result.patch);
+        spokenLanguage = result.language;
+        next.language = result.language;
+        if (result.bookingOptions.length && !next.bookings?.length) next.bookings = result.bookingOptions;
+        if (result.bookingAction) {
+          const ids = result.bookingAction.ids;
+          const valid = ids.length > 0 && ids.every((id) => next.bookings?.some((offer) => offer.id === id && offer.status === "selected"));
+          if (valid && result.bookingAction.type === "checkout") setCheckoutIds(ids);
+          else if (valid && result.bookingAction.type === "skip") next = { ...next, bookings: next.bookings?.map((offer) => ids.includes(offer.id) ? { ...offer, status: "skipped" } : offer) ?? [] };
+          else toast("Choose the demo item you want to book below.");
+        }
+        setItinerary(next);
         const messages: Chat[] = [
           ...nextChat,
           {
@@ -239,7 +272,14 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
         persist(next, messages, id);
       },
       (encoded) => {
-        if (generation.current === turn && voice) speak(spoken, encoded);
+        if (generation.current === turn && wantsAudio) speak(spoken, encoded, spokenLanguage);
+      },
+      language,
+      (transcript) => {
+        if (generation.current !== turn) return;
+        const message = nextChat.find((entry) => entry.id === messageId);
+        if (message) message.text = transcript;
+        setChat([...nextChat]);
       },
     )
       .catch((error: unknown) => {
@@ -268,6 +308,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
     setItinerary(trip?.itinerary ?? emptyItinerary());
     setChat(trip?.chat ?? []);
     setSuggestions(null);
+    setCheckoutIds([]);
     setBefore(null);
     setSummary("");
     setChanged([]);
@@ -289,6 +330,19 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
     <PlannerContext.Provider
       value={{
         itinerary,
+        language,
+        setLanguage: (value) => change([{ op: "set_details", changes: { language: value } }], "Reply language updated."),
+        audioEnabled,
+        setAudioEnabled,
+        speaking,
+        checkoutIds,
+        setCheckoutIds,
+        readAloud: (text) => {
+          stopSpeaking(); speechAllowed.current = true;
+          const controller = new AbortController(); abort.current = controller;
+          const current = ++generation.current;
+          requestTurn(itinerary, text, [], true, controller.signal, () => {}, () => {}, (encoded) => { if (generation.current === current) speak(text, encoded, detectLanguage(text, language)); }, language, () => {}, true).catch(() => { if (generation.current === current) speak(text, null); });
+        },
         chat,
         user,
         ready,

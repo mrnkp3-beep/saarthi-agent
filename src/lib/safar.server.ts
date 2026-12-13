@@ -111,6 +111,7 @@ export async function transcribeWithSarvam(
   form.append("file", audio, audio.name);
   form.append("model", SPEECH_MODEL);
   form.append("mode", "transcribe");
+  form.append("language_code", "unknown");
 
   let response: Response;
   try {

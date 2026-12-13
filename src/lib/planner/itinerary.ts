@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { offerSchema } from "./bookings";
+import { languageSchema } from "./languages";
 
 const text = z.string().max(1000);
 export const itemSchema = z.object({
@@ -24,9 +26,12 @@ export const itinerarySchema = z.object({
   days: z.array(daySchema).max(31),
   toBePlanned: z.array(itemSchema).max(100),
   notes: z.string().max(10000),
+  bookings: z.array(offerSchema).max(30).optional(),
+  language: languageSchema.optional(),
 });
 const id = z.string().min(1).max(100);
 export const operationSchema = z.discriminatedUnion("op", [
+  z.object({ op: z.literal("set_bookings"), bookings: z.array(offerSchema).max(30) }),
   z.object({
     op: z.literal("move_item"),
     itemId: id,
@@ -58,7 +63,7 @@ export const operationSchema = z.discriminatedUnion("op", [
   z.object({ op: z.literal("edit_day"), dayId: id, theme: text }),
   z.object({
     op: z.literal("set_details"),
-    changes: itinerarySchema.pick({ title: true, startDate: true, notes: true }).partial(),
+    changes: itinerarySchema.pick({ title: true, startDate: true, notes: true, language: true }).partial(),
   }),
 ]);
 export type Itinerary = z.infer<typeof itinerarySchema>;
@@ -95,6 +100,9 @@ export const turnResultSchema = z.object({
     .default([]),
   searchStatus: z.enum(["verified", "unavailable"]).default("unavailable"),
   audio: z.string().nullable().default(null),
+  language: languageSchema.default("en-IN"),
+  bookingOptions: z.array(offerSchema).max(12).default([]),
+  bookingAction: z.object({ type: z.enum(["checkout", "skip"]), ids: z.array(z.string()).max(30) }).nullable().default(null),
 });
 export type TurnResult = z.infer<typeof turnResultSchema>;
 export function emptyItinerary(): Itinerary {
@@ -135,6 +143,10 @@ export function applyPatch(original: Itinerary, operations: Operation[]): Itiner
   };
   for (const operation of operations) {
     switch (operation.op) {
+      case "set_bookings":
+        if (new Set(operation.bookings.map((offer) => offer.id)).size !== operation.bookings.length) throw new Error("Repeated booking ID.");
+        trip.bookings = structuredClone(operation.bookings);
+        break;
       case "add_day":
         if (trip.days.some((day) => day.id === operation.day.id))
           throw new Error("The assistant repeated a day ID. No changes were made.");

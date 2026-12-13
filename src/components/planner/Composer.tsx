@@ -2,6 +2,7 @@ import { ArrowUp, History, BedDouble, Camera, Keyboard, Mic, Plus, VolumeX } fro
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
+import { languages } from "@/lib/planner/languages";
 import { useVoice } from "@/lib/planner/use-voice";
 import { usePlanner } from "./PlannerProvider";
 import {
@@ -31,6 +32,13 @@ export function Composer() {
     <>
       <div className="fixed inset-x-0 bottom-0 z-30 bg-linear-to-t from-background via-background to-background/0 pt-7">
         <div className="mx-auto max-w-2xl px-4 pb-4 safe-bottom">
+          <div className="mb-2 flex items-center justify-between gap-2 text-xs">
+            <select aria-label="Reply language" value={planner.language} onChange={(event) => { const found = languages.find((entry) => entry.code === event.target.value); if (found) planner.setLanguage(found.code); }} className="max-w-36 rounded-full border border-border bg-card px-3 py-2">
+              {languages.map((entry) => <option key={entry.code} value={entry.code}>{entry.name}</option>)}
+            </select>
+            <button type="button" aria-pressed={planner.audioEnabled} onClick={() => planner.setAudioEnabled(!planner.audioEnabled)} className="rounded-full border border-border bg-card px-3 py-2">Voice replies {planner.audioEnabled ? "on" : "off"}</button>
+            <span role="status" className="text-primary">{planner.speaking ? "Speaking…" : planner.pending ? "Thinking…" : ""}</span>
+          </div>
           {voice.words && (
             <p
               className="mb-2 rounded-xl bg-bubble p-3 text-sm text-bubble-foreground"
