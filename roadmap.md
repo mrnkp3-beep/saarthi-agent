@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Subtask 1: conversation-only Plan with one trip card; single-row itinerary days, preserving booking access
 - [x] Interactive timing/budget intake in every supported language
 - [x] Spoken and written replies in all 11 Sarvam languages, voice input by recording
 - [x] Demo bookings: book one item, skip one, or pay once for the trip with a mock UPI checkout

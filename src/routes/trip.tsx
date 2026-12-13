@@ -37,17 +37,17 @@ function TripPage() {
       />
       <main className="mx-auto max-w-2xl px-5 pt-6 pb-44">
         {planner.user && planner.itinerary.days.length ? (
-            <button
-              type="button"
-              onClick={planner.save}
-              disabled={planner.saving || planner.saved}
-              className={`${headerButton} mb-3 ml-auto flex border border-border bg-card`}
-            >
-              {planner.saved && <Check className="size-4" />}
-              {planner.saving ? "Saving…" : planner.saved ? "Saved" : "Save trip"}
-            </button>
-          ) : null}
-        <ItineraryView tab={tab === "ideas" || tab === "bookings" ? tab : "itinerary"} day={day} />
+          <button
+            type="button"
+            onClick={planner.save}
+            disabled={planner.saving || planner.saved}
+            className={`${headerButton} mb-3 ml-auto flex border border-border bg-card`}
+          >
+            {planner.saved && <Check className="size-4" />}
+            {planner.saving ? "Saving…" : planner.saved ? "Saved" : "Save trip"}
+          </button>
+        ) : null}
+        <ItineraryView tab={tab === "bookings" ? tab : "itinerary"} day={day} />
         {!planner.user && !!planner.itinerary.days.length && (
           <div className="mt-8">
             <EmailSignIn />

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { roomCount } from "@/lib/planner/itinerary";
 import { usePlanner } from "./PlannerProvider";
 import { BookingPanel } from "./BookingPanel";
+import { TravelSuggestions } from "./TravelSuggestions";
 
 export function ChangeSummary() {
   const { summary, undo, canUndo } = usePlanner();
@@ -130,18 +131,6 @@ export function ItineraryView({
       </div>
       {!compact && (
         <>
-          <nav aria-label="Trip sections" className="mb-5 flex border-b border-border">
-            {["itinerary", "ideas", "bookings"].map((value) => (
-              <Link
-                key={value}
-                to="/trip"
-                search={{ tab: value }}
-                className={`flex-1 border-b-2 py-3 text-center text-sm font-semibold capitalize ${tab === value ? "border-primary text-primary" : "border-transparent text-muted-foreground"}`}
-              >
-                {value}
-              </Link>
-            ))}
-          </nav>
           {tab === "itinerary" && (
             <nav
               aria-label="Itinerary days"
@@ -193,7 +182,15 @@ export function ItineraryView({
       )}
       <ChangeSummary />
       {tab === "bookings" ? (
-        <BookingPanel />
+        <div className="space-y-5">
+          <Link
+            to="/trip"
+            className="inline-flex min-h-12 items-center text-sm font-semibold text-primary"
+          >
+            Back to itinerary
+          </Link>
+          <BookingPanel />
+        </div>
       ) : (
         <div className="space-y-3">
           {tab !== "ideas" &&
@@ -251,56 +248,77 @@ export function ItineraryView({
                     ))}
                 </article>
               ))}
-          <div className={`${card} border-dashed`}>
-            <h2 className="flex items-center gap-2 font-display text-xl">
-              <Circle className="size-4 text-primary" />
-              To be planned
-              <span className="ml-auto rounded-full bg-secondary px-2 py-0.5 font-sans text-xs">
-                {itinerary.toBePlanned.length}
-              </span>
-            </h2>
-            {itinerary.toBePlanned.length ? (
-              itinerary.toBePlanned.map((item) => (
-                <div key={item.id} className="mt-3 flex items-start gap-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold">{item.title}</p>
-                    <p className="text-xs text-muted-foreground">{item.place}</p>
+          {itinerary.toBePlanned.length > 0 && (
+            <div className={`${card} border-dashed`}>
+              <h2 className="flex items-center gap-2 font-display text-xl">
+                <Circle className="size-4 text-primary" />
+                To be planned
+                <span className="ml-auto rounded-full bg-secondary px-2 py-0.5 font-sans text-xs">
+                  {itinerary.toBePlanned.length}
+                </span>
+              </h2>
+              {itinerary.toBePlanned.length ? (
+                itinerary.toBePlanned.map((item) => (
+                  <div key={item.id} className="mt-3 flex items-start gap-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold">{item.title}</p>
+                      <p className="text-xs text-muted-foreground">{item.place}</p>
+                    </div>
+                    {!compact && (
+                      <select
+                        aria-label={`Schedule ${item.title}`}
+                        value=""
+                        onChange={(event) =>
+                          change(
+                            [
+                              {
+                                op: "move_item",
+                                itemId: item.id,
+                                dayId: event.target.value,
+                                position: 30,
+                              },
+                            ],
+                            `${item.title} added to the itinerary.`,
+                          )
+                        }
+                        className="max-w-28 rounded-lg border border-border bg-card p-1 text-xs"
+                      >
+                        <option value="">Add to day</option>
+                        {itinerary.days.map((entry) => (
+                          <option key={entry.id} value={entry.id}>
+                            Day {entry.index}
+                          </option>
+                        ))}
+                      </select>
+                    )}
                   </div>
-                  {!compact && (
-                    <select
-                      aria-label={`Schedule ${item.title}`}
-                      value=""
-                      onChange={(event) =>
-                        change(
-                          [
-                            {
-                              op: "move_item",
-                              itemId: item.id,
-                              dayId: event.target.value,
-                              position: 30,
-                            },
-                          ],
-                          `${item.title} added to the itinerary.`,
-                        )
-                      }
-                      className="max-w-28 rounded-lg border border-border bg-card p-1 text-xs"
-                    >
-                      <option value="">Add to day</option>
-                      {itinerary.days.map((entry) => (
-                        <option key={entry.id} value={entry.id}>
-                          Day {entry.index}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                </div>
-              ))
-            ) : (
-              <p className="mt-2 text-sm text-muted-foreground">
-                Save a spot with +. We'll find it a place in your days.
-              </p>
-            )}
-          </div>
+                ))
+              ) : (
+                <p className="mt-2 text-sm text-muted-foreground">
+                  Save a spot with +. We'll find it a place in your days.
+                </p>
+              )}
+            </div>
+          )}
+          {!compact && !day && planner.suggestions && (
+            <details className={card}>
+              <summary className="cursor-pointer text-base font-semibold">
+                Travel suggestions
+              </summary>
+              <div className="mt-4 space-y-5">
+                <TravelSuggestions result={planner.suggestions} />
+              </div>
+            </details>
+          )}
+          {!compact && (
+            <Link
+              to="/trip"
+              search={{ tab: "bookings" }}
+              className="flex min-h-12 items-center justify-center rounded-full border border-primary/30 bg-card px-5 py-3 text-sm font-semibold text-primary"
+            >
+              View booking options
+            </Link>
+          )}
           {!compact && (
             <div className="pt-5">
               <label htmlFor="notes" className="font-display text-2xl font-semibold">
