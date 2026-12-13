@@ -47,3 +47,8 @@ export function preselect(offers: Offer[]): Offer[] {
     return offer;
   });
 }
+/** A trip with anything paid belongs in My Trips; it is fully booked once nothing chosen is left to pay. */
+export function tripStatus(offers: Offer[]): "planned" | "partly" | "booked" {
+  if (!offers.some((offer) => offer.status === "demo_confirmed")) return "planned";
+  return selectedOffers(offers).length ? "partly" : "booked";
+}

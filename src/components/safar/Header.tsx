@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { YouSheet } from "@/components/planner/YouSheet";
 
 export function SafarMark({ className }: { className?: string }) {
   return (
@@ -13,7 +14,7 @@ export function SafarMark({ className }: { className?: string }) {
   );
 }
 
-export function Header({ left, right }: { left?: ReactNode; right?: ReactNode }) {
+export function Header({ left }: { left?: ReactNode }) {
   return (
     <header className="sticky top-0 z-20 bg-background/90 backdrop-blur-sm">
       <div className="mx-auto grid h-16 max-w-2xl grid-cols-[1fr_auto_1fr] items-center px-5">
@@ -22,7 +23,9 @@ export function Header({ left, right }: { left?: ReactNode; right?: ReactNode })
           <SafarMark className="size-6" />
           <span className="font-display text-xl font-semibold tracking-tight">Safar</span>
         </div>
-        <div className="flex justify-end">{right}</div>
+        <div className="flex justify-end">
+          <YouSheet />
+        </div>
       </div>
     </header>
   );

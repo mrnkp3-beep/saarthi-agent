@@ -32,13 +32,13 @@ export function ConciergeCard() {
   const ask = (prompt: string) => {
     setListening(false);
     planner.send(prompt);
-    void navigate({ to: "/assistant" });
+    void navigate({ to: "/" });
   };
   return (
     <section
       aria-label={copy.heading}
       data-testid="concierge"
-      className="mb-5 rounded-2xl border border-primary/30 bg-accent p-4 shadow-soft"
+      className="rounded-2xl border border-primary/30 bg-accent p-4 shadow-soft"
     >
       <p className="flex items-center gap-2 text-xs font-semibold text-primary">
         <BellRing className="size-4 shrink-0" />

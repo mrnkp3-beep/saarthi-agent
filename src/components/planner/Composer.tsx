@@ -24,14 +24,14 @@ export function Composer() {
     if (!text.trim()) return;
     planner.send(text);
     setDraft("");
-    navigate({ to: "/assistant" }).catch(() => toast("Couldn't open the assistant."));
+    navigate({ to: "/" }).catch(() => toast("Couldn't open the assistant."));
   };
   const chip =
     "inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border border-border bg-card px-3 text-xs font-medium shadow-soft hover:bg-secondary";
   return (
     <>
-      <div className="fixed inset-x-0 bottom-0 z-30 bg-linear-to-t from-background via-background to-background/0 pt-7">
-        <div className="mx-auto max-w-2xl px-4 pb-4 safe-bottom">
+      <div className="fixed inset-x-0 bottom-[calc(4rem_+_env(safe-area-inset-bottom))] z-30 bg-linear-to-t from-background via-background to-background/0 pt-7">
+        <div className="mx-auto max-w-2xl px-4 pb-3">
           <div className="mb-2 flex items-center justify-between gap-2 text-xs">
             <select aria-label="Reply language" value={planner.language} onChange={(event) => { const found = languages.find((entry) => entry.code === event.target.value); if (found) planner.setLanguage(found.code); }} className="max-w-36 rounded-full border border-border bg-card px-3 py-2">
               {languages.map((entry) => <option key={entry.code} value={entry.code}>{entry.name}</option>)}
@@ -167,7 +167,7 @@ export function Composer() {
               className="inline-flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-secondary"
               onClick={() => {
                 planner.newTrip();
-                navigate({ to: "/assistant" }).catch(() => toast("Couldn't open a new trip."));
+                navigate({ to: "/" }).catch(() => toast("Couldn't open a new trip."));
               }}
             >
               <Plus className="size-5" />

@@ -11,6 +11,9 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AssistantRouteImport } from './routes/assistant'
+import { Route as CompanionRouteImport } from './routes/companion'
+import { Route as ItinerariesRouteImport } from './routes/itineraries'
+import { Route as MyTripsRouteImport } from './routes/my-trips'
 import { Route as TripRouteImport } from './routes/trip'
 import { Route as ApiTurnRouteImport } from './routes/api/turn'
 
@@ -22,6 +25,21 @@ const IndexRoute = IndexRouteImport.update({
 const AssistantRoute = AssistantRouteImport.update({
   id: '/assistant',
   path: '/assistant',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CompanionRoute = CompanionRouteImport.update({
+  id: '/companion',
+  path: '/companion',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ItinerariesRoute = ItinerariesRouteImport.update({
+  id: '/itineraries',
+  path: '/itineraries',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MyTripsRoute = MyTripsRouteImport.update({
+  id: '/my-trips',
+  path: '/my-trips',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TripRoute = TripRouteImport.update({
@@ -38,12 +56,18 @@ const ApiTurnRoute = ApiTurnRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/assistant': typeof AssistantRoute
+  '/companion': typeof CompanionRoute
+  '/itineraries': typeof ItinerariesRoute
+  '/my-trips': typeof MyTripsRoute
   '/trip': typeof TripRoute
   '/api/turn': typeof ApiTurnRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/assistant': typeof AssistantRoute
+  '/companion': typeof CompanionRoute
+  '/itineraries': typeof ItinerariesRoute
+  '/my-trips': typeof MyTripsRoute
   '/trip': typeof TripRoute
   '/api/turn': typeof ApiTurnRoute
 }
@@ -51,20 +75,48 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/assistant': typeof AssistantRoute
+  '/companion': typeof CompanionRoute
+  '/itineraries': typeof ItinerariesRoute
+  '/my-trips': typeof MyTripsRoute
   '/trip': typeof TripRoute
   '/api/turn': typeof ApiTurnRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/assistant' | '/trip' | '/api/turn'
+  fullPaths:
+    | '/'
+    | '/assistant'
+    | '/companion'
+    | '/itineraries'
+    | '/my-trips'
+    | '/trip'
+    | '/api/turn'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/assistant' | '/trip' | '/api/turn'
-  id: '__root__' | '/' | '/assistant' | '/trip' | '/api/turn'
+  to:
+    | '/'
+    | '/assistant'
+    | '/companion'
+    | '/itineraries'
+    | '/my-trips'
+    | '/trip'
+    | '/api/turn'
+  id:
+    | '__root__'
+    | '/'
+    | '/assistant'
+    | '/companion'
+    | '/itineraries'
+    | '/my-trips'
+    | '/trip'
+    | '/api/turn'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AssistantRoute: typeof AssistantRoute
+  CompanionRoute: typeof CompanionRoute
+  ItinerariesRoute: typeof ItinerariesRoute
+  MyTripsRoute: typeof MyTripsRoute
   TripRoute: typeof TripRoute
   ApiTurnRoute: typeof ApiTurnRoute
 }
@@ -83,6 +135,27 @@ declare module '@tanstack/react-router' {
       path: '/assistant'
       fullPath: '/assistant'
       preLoaderRoute: typeof AssistantRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/companion': {
+      id: '/companion'
+      path: '/companion'
+      fullPath: '/companion'
+      preLoaderRoute: typeof CompanionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/itineraries': {
+      id: '/itineraries'
+      path: '/itineraries'
+      fullPath: '/itineraries'
+      preLoaderRoute: typeof ItinerariesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/my-trips': {
+      id: '/my-trips'
+      path: '/my-trips'
+      fullPath: '/my-trips'
+      preLoaderRoute: typeof MyTripsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/trip': {
@@ -105,6 +178,9 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AssistantRoute: AssistantRoute,
+  CompanionRoute: CompanionRoute,
+  ItinerariesRoute: ItinerariesRoute,
+  MyTripsRoute: MyTripsRoute,
   TripRoute: TripRoute,
   ApiTurnRoute: ApiTurnRoute,
 }

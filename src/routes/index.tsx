@@ -1,30 +1,35 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Header } from "@/components/safar/Header";
-import { MyTrips } from "@/components/planner/MyTrips";
+import { Assistant } from "@/components/planner/Assistant";
+import { Composer } from "@/components/planner/Composer";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "My Trips — Safar" },
+      { title: "Plan a trip — Safar" },
       {
         name: "description",
         content:
-          "Your saved journeys and next adventure. Plan a trip anywhere in India by speaking with Safar.",
+          "Speak or type in your language and plan a trip anywhere in India, one question at a time.",
       },
-      { property: "og:title", content: "My Trips — Safar" },
-      { property: "og:description", content: "A travel journal for all the places you're going." },
+      { property: "og:title", content: "Plan a trip — Safar" },
+      {
+        property: "og:description",
+        content: "Hold to speak, release to send. Safar plans with you in 11 Indian languages.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: MyTripsPage,
+  component: PlanPage,
 });
-function MyTripsPage() {
+function PlanPage() {
   return (
     <div className="min-h-screen">
       <Header />
-      <main className="mx-auto max-w-2xl px-5 pb-12">
-        <MyTrips />
+      <main className="mx-auto max-w-2xl px-5 pb-80">
+        <Assistant />
       </main>
+      <Composer />
     </div>
   );
 }

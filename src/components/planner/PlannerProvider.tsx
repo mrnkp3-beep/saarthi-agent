@@ -20,6 +20,7 @@ import { requestTurn } from "@/lib/planner/turn";
 type SavedTrip = { id: string; itinerary: Itinerary; chat: Chat[] };
 type PlannerValue = {
   itinerary: Itinerary;
+  tripId: string;
   chat: Chat[];
   user: User | null;
   ready: boolean;
@@ -332,6 +333,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
     <PlannerContext.Provider
       value={{
         itinerary,
+        tripId,
         language,
         setLanguage: (value) => change([{ op: "set_details", changes: { language: value } }], "Reply language updated."),
         audioEnabled,

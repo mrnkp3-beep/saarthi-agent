@@ -1,10 +1,10 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { ChevronLeft, Plus, Check } from "lucide-react";
+import { ChevronLeft, Check } from "lucide-react";
 import { z } from "zod";
 import { Header, headerButton } from "@/components/safar/Header";
 import { ItineraryView } from "@/components/planner/ItineraryView";
 import { usePlanner } from "@/components/planner/PlannerProvider";
-import { EmailSignIn } from "@/components/planner/MyTrips";
+import { EmailSignIn } from "@/components/planner/YouSheet";
 export const Route = createFileRoute("/trip")({
   validateSearch: z.object({ tab: z.string().optional(), day: z.number().optional() }),
   head: () => ({
@@ -29,26 +29,24 @@ function TripPage() {
     <div className="min-h-screen">
       <Header
         left={
-          <Link to="/" aria-label="My Trips" className={headerButton}>
+          <Link to="/itineraries" aria-label="Back to Itineraries" className={headerButton}>
             <ChevronLeft className="size-4" />
-            My Trips
+            Back
           </Link>
         }
-        right={
-          planner.user && planner.itinerary.days.length ? (
+      />
+      <main className="mx-auto max-w-2xl px-5 pt-6 pb-44">
+        {planner.user && planner.itinerary.days.length ? (
             <button
               type="button"
               onClick={planner.save}
               disabled={planner.saving || planner.saved}
-              className={headerButton}
+              className={`${headerButton} mb-3 ml-auto flex border border-border bg-card`}
             >
               {planner.saved && <Check className="size-4" />}
               {planner.saving ? "Saving…" : planner.saved ? "Saved" : "Save trip"}
             </button>
-          ) : undefined
-        }
-      />
-      <main className="mx-auto max-w-2xl px-5 pt-6 pb-36">
+          ) : null}
         <ItineraryView tab={tab === "ideas" || tab === "bookings" ? tab : "itinerary"} day={day} />
         {!planner.user && !!planner.itinerary.days.length && (
           <div className="mt-8">
@@ -56,21 +54,13 @@ function TripPage() {
           </div>
         )}
       </main>
-      <div className="fixed inset-x-0 bottom-0 bg-linear-to-t from-background via-background to-background/0 pt-8">
-        <div className="safe-bottom mx-auto flex max-w-2xl gap-3 px-5 pb-5">
+      <div className="fixed inset-x-0 bottom-[calc(4rem_+_env(safe-area-inset-bottom))] z-30 bg-linear-to-t from-background via-background to-background/0 pt-8">
+        <div className="mx-auto flex max-w-2xl gap-3 px-5 pb-3">
           <Link
-            to="/assistant"
+            to="/"
             className="inline-flex h-14 flex-1 items-center justify-center rounded-full border border-primary/30 bg-card font-semibold text-primary shadow-lift"
           >
             Continue asking AI
-          </Link>
-          <Link
-            to="/trip"
-            search={{ tab: "ideas" }}
-            aria-label="Add ideas to the trip"
-            className="inline-flex size-14 items-center justify-center rounded-full border border-border bg-card shadow-lift"
-          >
-            <Plus className="size-5" />
           </Link>
         </div>
       </div>

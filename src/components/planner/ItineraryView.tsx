@@ -4,7 +4,6 @@ import { useState } from "react";
 import { roomCount } from "@/lib/planner/itinerary";
 import { usePlanner } from "./PlannerProvider";
 import { BookingPanel } from "./BookingPanel";
-import { ConciergeCard } from "./ConciergeCard";
 
 export function ChangeSummary() {
   const { summary, undo, canUndo } = usePlanner();
@@ -49,7 +48,7 @@ export function ItineraryView({
         <h1 className="font-display text-3xl">A trip starts with a conversation.</h1>
         <p className="mt-3 text-muted-foreground">Tell Safar where you'd like to go.</p>
         <Link
-          to="/assistant"
+          to="/"
           className="mt-5 inline-flex rounded-full bg-primary px-5 py-3 font-semibold text-primary-foreground"
         >
           Ask Safar
@@ -129,7 +128,6 @@ export function ItineraryView({
           travelling.
         </p>
       </div>
-      {tab === "itinerary" && <ConciergeCard />}
       {!compact && (
         <>
           <nav aria-label="Trip sections" className="mb-5 flex border-b border-border">

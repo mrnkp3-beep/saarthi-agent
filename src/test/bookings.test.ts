@@ -82,3 +82,14 @@ describe("Languages", () => {
     }
   });
 });
+
+describe("which section a trip belongs to", () => {
+  it("moves to My Trips once any part is paid, and is fully booked when nothing chosen is left", async () => {
+    const { tripStatus, offerSchema } = await import("@/lib/planner/bookings");
+    const make = (id: string, status: string) =>
+      offerSchema.parse({ id, category: "transport", title: id, detail: "", kind: "bus", unitPrice: 100, unit: "trip", status });
+    expect(tripStatus([make("bus", "selected"), make("hotel", "skipped")])).toBe("planned");
+    expect(tripStatus([make("bus", "demo_confirmed"), make("hotel", "selected")])).toBe("partly");
+    expect(tripStatus([make("bus", "demo_confirmed"), make("hotel", "skipped")])).toBe("booked");
+  });
+});

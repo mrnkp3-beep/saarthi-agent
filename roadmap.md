@@ -3,7 +3,10 @@
 - [x] Spoken and written replies in all 11 Sarvam languages, voice input by recording
 - [x] Demo bookings: book one item, skip one, or pay once for the trip with a mock UPI checkout
 - [x] Concierge: "Important for today" card with Listen, one-tap help and three trip stages, in-app only
-- [ ] Home screen clean-up and combined trip canvas — after the concierge
+- [x] Four sections (Plan, Itineraries, My Trips, Companion) in a bottom bar, and You at the top right
+- [ ] Hand-offs between sections: "Save to Itineraries" in Plan and a "previously planned" shelf — next step, on the owner's go-ahead
+- [ ] Parked by the owner: richer planning intake (travellers, budget advice), WhatsApp/PhonePe-style look, sign-in only when saving or paying
+- [x] Helpline call buttons dial the number the owner gave
 - [x] Trip storage (one row per trip) and email magic link sign-in
 - [x] Itinerary object and patch operations, with tests
 - [x] POST /api/turn: Sarvam model, patches, streaming and spoken audio
