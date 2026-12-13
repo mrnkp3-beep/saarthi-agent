@@ -57,7 +57,7 @@ Common findings:
 - `src/lib/planner/bookings.ts` owns demo offers, totals and confirmation; offers live in `itinerary.bookings` and change only through the `set_bookings` operation from the UI, never from model patches. The model may only propose offers or name IDs to open at checkout. Why: checkout is a simulation and a model reply must never mark anything paid.
 - The places catalogue is optional photo enrichment, not a restriction on model output. Search sources and unavailable search state must be visible. Why: the owner now permits any place in India but unverified details must stay honest.
 - `src/lib/planner/concierge.ts` derives the concierge card for a stage from the itinerary, its dates and kept bookings, with its own fixed strings per language; no model call and nothing stored. Help buttons send an ordinary chat turn. Why: advice must appear instantly and stay in step with the plan.
-- `intake.ts` runs before model planning, asking one missing detail a turn in `intakeSteps` order from one all-language table; any reply counts as the answer; tap answers are in `intake-chips.ts`. Why: no guessed plans; per-language patterns looped.
+- `intake.ts` runs before model planning, asking one missing detail a turn in `intakeSteps` order from one all-language table; any reply counts as the answer. Why: no guessed plans; per-language patterns looped.
 - A new chat starts with the destination question; `advise` only prefixes an estimate. Why: intake must work without the model.
 - `preference.ts` gives the opening language (You, else phone); the open trip's wins. `cities.ts` finds the nearest city offline. Why: nothing external runs first.
 
@@ -66,6 +66,6 @@ Common findings:
 - `/trip` takes its back link, tab highlight and `tab=bookings` view from `tripStatus`: anything paid shows `TripPasses`. Why: a booked trip is not an itinerary sub-page.
 - Timed copy uses `useRotation` with a pause button and `ticker-fade`; language and spoken-reply settings live only in `YouSheet`. Why: duplicate controls cluttered Plan.
 - `/trip` renders the one payment sheet (`TripCheckout`); others only set `checkoutIds`. Why: success must survive the switch to passes.
-- `placeOffers` in `bookings.ts` alone decides where an offer shows in the day plan. Why: offers carry no item ID.
-- `guest.ts` keeps a guest's trips (day plan or anything paid) on the device; `persist` writes there without a user and uploads them on sign-in; a cloud save is superseded only by the same trip. Why: paid trips vanished.
+- `placeOffers` alone decides where an offer shows in the day plan. Why: offers carry no item ID.
+- `guest.ts` keeps a guest's planned or paid trips on the device; sign-in uploads them; a cloud save is superseded only by the same trip. Why: paid trips vanished.
 - `EmailSignIn` is the only sign-in form. Why: one magic-link flow.
