@@ -62,10 +62,10 @@ Common findings:
 - `preference.ts` gives the opening language (You, else phone); the open trip's wins. `cities.ts` finds the nearest city offline. Why: nothing external runs first.
 
 - Plan renders chat and one trip summary only; travel suggestions belong in the itinerary overview, and the trip has one day-navigation row with a booking action, not nested section tabs. Why: planning must stay conversational without hiding existing demo checkout.
-- `src/lib/planner/threads.ts` archives the conversation being left; `newTrip` and `openTrip` both go through `reset`, and Plan's `RecentChats` merges those session threads with saved trips. Why: a new trip must never build on another trip's chat.
-- `/trip` takes its back link, bottom-tab highlight and `tab=bookings` view from `tripStatus`: anything paid shows `TripPasses` and returns to My Trips. Why: a booked trip must not read as an itinerary sub-page.
-- Copy that rotates on a timer uses `useRotation` with a visible pause button and the `ticker-fade` utility. Language and spoken-reply settings live only in `YouSheet`. Why: duplicate controls cluttered Plan.
-- `/trip` renders the one payment sheet (`TripCheckout`); other screens only set `checkoutIds`. Why: the success screen must survive the itinerary-to-passes switch.
+- `threads.ts` archives the conversation being left; `newTrip` and `openTrip` go through `reset`; `RecentChats` merges session threads with saved trips. Why: a new trip must never build on another chat.
+- `/trip` takes its back link, tab highlight and `tab=bookings` view from `tripStatus`: anything paid shows `TripPasses`. Why: a booked trip is not an itinerary sub-page.
+- Timed copy uses `useRotation` with a pause button and `ticker-fade`; language and spoken-reply settings live only in `YouSheet`. Why: duplicate controls cluttered Plan.
+- `/trip` renders the one payment sheet (`TripCheckout`); others only set `checkoutIds`. Why: success must survive the switch to passes.
 - `placeOffers` in `bookings.ts` alone decides where an offer shows in the day plan. Why: offers carry no item ID.
 - `guest.ts` keeps a guest's trips (day plan or anything paid) on the device; `persist` writes there without a user and uploads them on sign-in; a cloud save is superseded only by the same trip. Why: paid trips vanished.
 - `EmailSignIn` is the only sign-in form. Why: one magic-link flow.
